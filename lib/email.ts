@@ -63,7 +63,7 @@ function renderEmailShell({
   footerNote?: string;
 }): string {
   const currentYear = new Date().getFullYear();
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cafemanagmentsaas.vercel.app";
 
   return `
 <!DOCTYPE html>
@@ -236,7 +236,7 @@ export async function sendWelcomeEmail({
   workspaceUrl?: string;
   isTrial?: boolean;
 }): Promise<boolean> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://cafemanagmentsaas.vercel.app";
   const targetUrl = workspaceUrl || `${appUrl}/dashboard`;
   const recipientName = name ? name.trim() : "Partner";
 
@@ -573,7 +573,7 @@ export async function sendInvoiceReceiptEmail({
     </div>
 
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard" class="btn">Access Your Workspace Dashboard →</a>
+      <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://cafemanagmentsaas.vercel.app"}/dashboard" class="btn">Access Your Workspace Dashboard →</a>
     </div>
 
     <p style="font-size: 13px; color: #94a3b8;">

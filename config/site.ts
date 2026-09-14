@@ -39,7 +39,7 @@ export interface SiteConfig {
 export const siteConfig: SiteConfig = {
   name: "CaféOS",
   description: "The modern multi-tenant operating system for high-volume cafés, roasteries, and restaurants.",
-  url: "http://localhost:3000",
+  url: "https://cafemanagmentsaas.vercel.app",
   ogImage: "/og.png",
   links: {
     github: "https://github.com",

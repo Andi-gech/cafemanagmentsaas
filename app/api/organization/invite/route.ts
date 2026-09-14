@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       ],
     });
 
-    const origin = req.nextUrl.origin || process.env.BETTER_AUTH_URL || "http://localhost:3000";
+    const origin = req.nextUrl.origin || process.env.BETTER_AUTH_URL || "https://cafemanagmentsaas.vercel.app";
 
     // Fetch organization info for email branding
     const orgDoc = await db.collection("organization").findOne({ $or: orgConditions });

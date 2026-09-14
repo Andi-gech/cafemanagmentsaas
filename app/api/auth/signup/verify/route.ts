@@ -267,7 +267,7 @@ export async function POST(req: NextRequest) {
 
     // Dispatch automated confirmation emails
     try {
-      const origin = req.nextUrl.origin || process.env.BETTER_AUTH_URL || "http://localhost:3000";
+      const origin = req.nextUrl.origin || process.env.BETTER_AUTH_URL || "https://cafemanagmentsaas.vercel.app";
       await sendInvoiceReceiptEmail({
         to: pending.email,
         name: pending.name,

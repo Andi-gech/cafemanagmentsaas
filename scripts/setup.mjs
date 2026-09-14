@@ -80,7 +80,7 @@ async function run() {
     envContent += `\nBETTER_AUTH_SECRET=${generateSecret()}\n`;
   }
   if (!envContent.includes("BETTER_AUTH_URL=")) {
-    envContent += `BETTER_AUTH_URL=http://localhost:3000\n`;
+    envContent += `BETTER_AUTH_URL=https://cafemanagmentsaas.vercel.app\n`;
   }
   if (!envContent.includes("MONGODB_URI=")) {
     envContent += `MONGODB_URI=${mongoUri}\n`;
@@ -127,7 +127,7 @@ async function run() {
   console.log("Next Steps:");
   console.log(" 1. Run local dev server:         npm run dev");
   console.log(" 2. Generate a custom feature:    npm run make:feature <name>");
-  console.log(" 3. Access your workspace:        http://localhost:3000\n");
+  console.log(" 3. Access your workspace:        https://cafemanagmentsaas.vercel.app\n");
 
   rl.close();
 }
