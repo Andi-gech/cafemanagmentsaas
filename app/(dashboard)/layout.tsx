@@ -46,7 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null;
   }
 
-  // Force email verification for all users
+  // Force email verifiCation for all users
   if (session.user.emailVerified === false) {
     return (
       <EmailVerificationGate
