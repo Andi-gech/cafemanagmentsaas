@@ -17,6 +17,9 @@ import {
   playNotificationSound,
   getDesktopNotificationPermission,
   requestDesktopNotificationPermission,
+  subscribeToPushNotifications,
+  unsubscribeFromPushNotifications,
+  isPushSubscribed,
 } from "@/lib/notifications-client";
 
 function SettingsPageContent() {
@@ -135,11 +138,37 @@ function SettingsPageContent() {
       .finally(() => setNotifLoading(false));
   }, [tenant?.org?.id]);
 
-  const handleToggleNotifPref = (key: keyof NotificationPreferences) => {
+  useEffect(() => {
+    isPushSubscribed().then((isSub) => {
+      if (isSub) {
+        setNotifPrefs((prev) => ({ ...prev, browserPushEnabled: true }));
+      }
+    });
+  }, []);
+
+  const handleToggleNotifPref = async (key: keyof NotificationPreferences) => {
+    const nextVal = !notifPrefs[key];
     setNotifPrefs((prev) => ({
       ...prev,
-      [key]: !prev[key],
+      [key]: nextVal,
     }));
+
+    if (key === "browserPushEnabled") {
+      const orgId = tenant?.org?.id;
+      if (!orgId) return;
+      if (nextVal) {
+        const res = await subscribeToPushNotifications(orgId);
+        if (!res.success) {
+          setNotifError(res.error || "Failed to subscribe to Web Push notifications");
+          setNotifPrefs((prev) => ({ ...prev, browserPushEnabled: false }));
+        } else {
+          setDesktopPermission("granted");
+          playNotificationSound("info");
+        }
+      } else {
+        await unsubscribeFromPushNotifications(orgId);
+      }
+    }
   };
 
   const handleSaveNotifications = async (e: React.FormEvent) => {
@@ -181,10 +210,15 @@ function SettingsPageContent() {
   };
 
   const handleEnableDesktop = async () => {
-    const perm = await requestDesktopNotificationPermission();
-    setDesktopPermission(perm);
-    if (perm === "granted") {
+    const orgId = tenant?.org?.id;
+    if (!orgId) return;
+    const res = await subscribeToPushNotifications(orgId);
+    if (res.success) {
+      setDesktopPermission("granted");
       setNotifPrefs((prev) => ({ ...prev, browserPushEnabled: true }));
+      playNotificationSound("info");
+    } else {
+      setNotifError(res.error || "Failed to enable Web Push notifications");
     }
   };
 

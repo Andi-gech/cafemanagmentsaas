@@ -31,6 +31,8 @@ import {
   NotificationType,
   playNotificationSound,
   showDesktopNotification,
+  subscribeToPushNotifications,
+  isPushSubscribed,
 } from "@/lib/notifications-client";
 
 export default function NotificationCenter() {
@@ -49,9 +51,20 @@ export default function NotificationCenter() {
   const [soundMuted, setSoundMuted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushLoading, setPushLoading] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const prevIdsRef = useRef<Set<string>>(new Set());
+
+  // Check Web Push support and active subscription
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window) {
+      setPushSupported(true);
+      isPushSubscribed().then(setPushSubscribed);
+    }
+  }, []);
 
   // Load sound mute preference from localStorage
   useEffect(() => {
@@ -503,6 +516,53 @@ export default function NotificationCenter() {
               );
             })}
           </div>
+
+          {/* Web Push Enablement Banner */}
+          {pushSupported && !pushSubscribed && (
+            <div
+              style={{
+                padding: "8px 14px",
+                background: "rgba(54, 200, 25, 0.08)",
+                borderBottom: "1px solid rgba(54, 200, 25, 0.18)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--text-secondary)" }}>
+                <BellRing size={13} style={{ color: "#36c819", flexShrink: 0 }} />
+                <span>{locale === "am" ? "የፑሽ ማሳወቂያዎችን ያብሩ" : "Turn on Push Notifications for instant alerts"}</span>
+              </div>
+              <button
+                type="button"
+                disabled={pushLoading}
+                onClick={async () => {
+                  if (!orgId) return;
+                  setPushLoading(true);
+                  const res = await subscribeToPushNotifications(orgId);
+                  if (res.success) {
+                    setPushSubscribed(true);
+                    playNotificationSound("info");
+                  }
+                  setPushLoading(false);
+                }}
+                style={{
+                  padding: "4px 8px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  borderRadius: 6,
+                  background: "#36c819",
+                  color: "#0e1217",
+                  border: "none",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {pushLoading ? "..." : locale === "am" ? "አብራ" : "Enable"}
+              </button>
+            </div>
+          )}
 
           {/* Notification List Content */}
           <div

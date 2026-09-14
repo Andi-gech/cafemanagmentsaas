@@ -110,6 +110,31 @@ export async function createNotification(data: {
 
   await db.collection("notifications").insertOne(doc as any);
 
+  // Asynchronously dispatch Web Push notifications to subscribed devices
+  try {
+    const { sendPushNotificationToOrg, sendPushNotificationToUser } = await import("@/lib/push-notifications");
+    const pushPayload = {
+      title: data.title,
+      message: data.message,
+      actionUrl: data.actionUrl,
+      priority: data.priority || "NORMAL",
+      type: data.type,
+      tag: `cafeos-${data.type.toLowerCase()}-${doc.id}`,
+    };
+
+    if (data.userId) {
+      sendPushNotificationToUser(data.userId, data.organizationId, pushPayload).catch((e) =>
+        console.warn("[WebPush] Failed sending user push:", e)
+      );
+    } else {
+      sendPushNotificationToOrg(data.organizationId, pushPayload).catch((e) =>
+        console.warn("[WebPush] Failed broadcasting org push:", e)
+      );
+    }
+  } catch (pushErr) {
+    console.warn("[WebPush] Push dispatch error:", pushErr);
+  }
+
   return {
     id: doc.id,
     organizationId: doc.organizationId,

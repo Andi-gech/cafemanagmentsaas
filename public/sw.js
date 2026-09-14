@@ -140,3 +140,89 @@ self.addEventListener("message", (event) => {
     self.skipWaiting();
   }
 });
+
+// 5. Web Push Event: Receive and display native system push notifications
+self.addEventListener("push", (event) => {
+  let data = {
+    title: "CaféOS Alert",
+    message: "New operational alert in your café workspace",
+    actionUrl: "/dashboard",
+    priority: "NORMAL",
+  };
+
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      data.message = event.data.text() || data.message;
+    }
+  }
+
+  const priority = data.priority || "NORMAL";
+  let vibrate = [100, 50, 100];
+  if (priority === "URGENT") {
+    vibrate = [200, 100, 200, 100, 400]; // Loud double-buzz for waiter service call & urgent kitchen orders
+  } else if (priority === "HIGH") {
+    vibrate = [150, 80, 150]; // Inventory low-stock warning
+  }
+
+  const title = data.title || "CaféOS Notification";
+  const options = {
+    body: data.message || data.body || "",
+    icon: data.icon || "/icons/icon-192x192.png",
+    badge: "/icons/favicon-32x32.png",
+    data: {
+      url: data.actionUrl || data.url || "/dashboard",
+      timestamp: Date.now(),
+      priority,
+    },
+    vibrate,
+    tag: data.tag || `cafeos-${Date.now()}`,
+    renotify: true,
+    requireInteraction: priority === "URGENT",
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// 6. Notification Click Event: Focus existing window or open action URL
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "/dashboard";
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.focus();
+          if ("navigate" in client && targetUrl) {
+            return client.navigate(targetUrl);
+          }
+          return;
+        }
+      }
+      if (clients.openWindow && targetUrl) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
+});
+
+// 7. Push Subscription Change: Handle browser token auto-refresh
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    self.registration.pushManager
+      .subscribe(event.oldSubscription.options)
+      .then((newSubscription) => {
+        return fetch("/api/notifications/push/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newSubscription),
+        });
+      })
+      .catch((err) => {
+        console.warn("[SW] pushsubscriptionchange failed:", err);
+      })
+  );
+});
+
