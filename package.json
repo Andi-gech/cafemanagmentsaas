@@ -1,0 +1,36 @@
+{
+  "name": "cafemanagmentsaas",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:clear": "node scripts/clear-db.mjs",
+    "db:index": "node scripts/init-indexes.mjs",
+    "setup": "node scripts/setup.mjs",
+    "make:feature": "node scripts/make-feature.mjs"
+  },
+  "dependencies": {
+    "better-auth": "1.2.7",
+    "lucide-react": "^0.469.0",
+    "mongodb": "^6.12.0",
+    "next": "15.3.4",
+    "nodemailer": "^10.0.8",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rou3": "^0.9.2",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@next/swc-wasm-nodejs": "^16.3.4",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.3.4",
+    "typescript": "^5"
+  }
+}

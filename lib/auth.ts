@@ -1,0 +1,145 @@
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { organization, admin } from "better-auth/plugins";
+import { nextCookies } from "better-auth/next-js";
+import { client } from "@/lib/mongodb";
+
+import {
+  sendWelcomeEmail,
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  sendInvitationEmail,
+} from "@/lib/email";
+
+const db = client.db();
+
+const socialProviders: Record<string, unknown> = {};
+
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  socialProviders.google = {
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    mapProfileToUser: (profile: any) => ({
+      emailVerified: true,
+    }),
+  };
+}
+
+export const auth = betterAuth({
+  database: mongodbAdapter(db),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    sendResetPassword: async ({ user, url, token }) => {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        url,
+        token,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url, token }) => {
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        url,
+        token,
+      });
+    },
+  },
+  databaseHooks: {
+    account: {
+      create: {
+        after: async (account: any) => {
+          if (account.providerId === "google") {
+            try {
+              const { ObjectId } = await import("mongodb");
+              const filter = ObjectId.isValid(account.userId)
+                ? { $or: [{ _id: new ObjectId(account.userId) }, { id: account.userId }] }
+                : { id: account.userId };
+              await db.collection("user").updateOne(filter, {
+                $set: { emailVerified: true },
+              });
+            } catch (err) {
+              console.error("[Auth Hook] Error verifying google user account:", err);
+            }
+          }
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (session: any) => {
+          try {
+            const { ObjectId } = await import("mongodb");
+            const userCondition: any[] = [{ userId: session.userId }];
+            if (ObjectId.isValid(session.userId)) {
+              userCondition.push({ userId: new ObjectId(session.userId) });
+            }
+            const googleAccount = await db.collection("account").findOne({
+              providerId: "google",
+              $or: userCondition,
+            });
+            if (googleAccount) {
+              const filter = ObjectId.isValid(session.userId)
+                ? { $or: [{ _id: new ObjectId(session.userId) }, { id: session.userId }] }
+                : { id: session.userId };
+              await db.collection("user").updateOne(filter, {
+                $set: { emailVerified: true },
+              });
+            }
+          } catch (err) {
+            console.error("[Session Hook] Error verifying social session user:", err);
+          }
+          return { data: session };
+        },
+      },
+    },
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            await sendWelcomeEmail({
+              to: user.email,
+              name: user.name,
+              isTrial: true,
+            });
+          } catch (err) {
+            console.error("[Auth Hook] Failed to send welcome email:", err);
+          }
+        },
+      },
+    },
+  },
+  socialProviders,
+  plugins: [
+    organization({
+      sendInvitationEmail: async (data) => {
+        const origin = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000";
+        const inviterUser = (data.inviter as any)?.user || data.inviter;
+        await sendInvitationEmail({
+          to: data.email,
+          inviterName: inviterUser?.name,
+          inviterEmail: inviterUser?.email,
+          orgName: data.organization.name,
+          orgLogo: data.organization.logo || undefined,
+          role: data.role,
+          inviteUrl: `${origin}/invite/${data.id}`,
+        });
+      },
+    }),
+    admin({
+      defaultRole: "user",
+      adminRole: "admin",
+    }),
+    nextCookies(),
+  ],
+});
+
+export const getAuth = () => auth;

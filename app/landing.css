@@ -1,0 +1,334 @@
+/* ============================================================
+   Landing Page Design System — Fully Responsive Dark & Light UI
+   ============================================================ */
+:root,
+[data-theme="light"] {
+  --landing-bg: #f8fafc;
+  --landing-surface: #ffffff;
+  --landing-surface-elevated: #f1f5f9;
+  --landing-surface-card: #ffffff;
+  --landing-surface-hover: #f8fafc;
+  --landing-border: #e2e8f0;
+  --landing-border-subtle: #f1f5f9;
+  --landing-border-hover: #cbd5e1;
+  --landing-border-active: #36c819;
+  --landing-text-primary: #1e293b;
+  --landing-text-title: #0f172a;
+  --landing-text-muted: #64748b;
+  --landing-header-bg: rgba(255, 255, 255, 0.92);
+  --landing-highlight-card: #ffffff;
+  --landing-footer-bg: #f8fafc;
+  --landing-footer-text: #64748b;
+  --landing-shadow-card: 0 4px 20px rgba(15, 23, 42, 0.05);
+  --landing-max-width: 1200px;
+}
+
+[data-theme="dark"] {
+  --landing-bg: #060709;
+  --landing-surface: #0c0e13;
+  --landing-surface-elevated: #11141b;
+  --landing-surface-card: #0e1117;
+  --landing-surface-hover: #151822;
+  --landing-border: rgba(255, 255, 255, 0.08);
+  --landing-border-subtle: rgba(255, 255, 255, 0.05);
+  --landing-border-hover: rgba(255, 255, 255, 0.18);
+  --landing-border-active: #36c819;
+  --landing-text-primary: #f1f4f9;
+  --landing-text-title: #ffffff;
+  --landing-text-muted: #8b92a2;
+  --landing-header-bg: rgba(6, 7, 9, 0.88);
+  --landing-highlight-card: #0f121a;
+  --landing-footer-bg: #040507;
+  --landing-footer-text: #616979;
+  --landing-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25);
+  --landing-max-width: 1200px;
+}
+
+.landing-page {
+  min-height: 100vh;
+  background: var(--landing-bg);
+  color: var(--landing-text-primary);
+  display: flex;
+  flex-direction: column;
+  letter-spacing: -0.01em;
+  position: relative;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ── Header / Navbar ────────────────────────────────────────── */
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--landing-header-bg);
+  border-bottom: 1px solid var(--landing-border-subtle);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.landing-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.landing-nav-link {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--landing-text-muted);
+  transition: color 0.15s ease;
+  text-decoration: none;
+}
+
+.landing-nav-link:hover {
+  color: var(--landing-text-title);
+}
+
+/* ── Hero Section ────────────────────────────────────────────── */
+.landing-hero {
+  padding: 64px 24px 50px;
+  max-width: var(--landing-max-width);
+  margin: 0 auto;
+  text-align: center;
+  position: relative;
+  width: 100%;
+}
+
+.landing-hero-title {
+  font-size: clamp(34px, 4.8vw, 56px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  margin: 0 auto 18px;
+  color: var(--landing-text-title);
+  max-width: 860px;
+}
+
+.landing-hero-subtitle {
+  font-size: clamp(15px, 1.8vw, 18px);
+  color: var(--landing-text-muted);
+  max-width: 640px;
+  margin: 0 auto 32px;
+  line-height: 1.55;
+}
+
+.landing-hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+/* Clean High-Contrast Action Buttons */
+.landing-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 8px;
+  background: var(--landing-border-active);
+  color: #041203;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--landing-border-active);
+  transition: transform 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+}
+
+.landing-btn-primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.landing-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: var(--landing-surface-card);
+  color: var(--landing-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--landing-border);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+
+.landing-btn-secondary:hover {
+  background: var(--landing-surface-hover);
+  border-color: var(--landing-border-hover);
+  color: var(--landing-text-title);
+}
+
+/* ── Hero Trust & Value Props Strip ─────────────────────────── */
+.landing-hero-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px 28px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  color: var(--landing-text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.landing-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.landing-trust-icon {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+
+/* ── Section Headers ─────────────────────────────────────────── */
+.landing-section-header {
+  text-align: center;
+  margin-bottom: 44px;
+}
+
+.landing-section-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--landing-border-active);
+  margin-bottom: 8px;
+}
+
+.landing-section-title {
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 10px;
+  color: var(--landing-text-title);
+}
+
+.landing-section-desc {
+  font-size: 15px;
+  color: var(--landing-text-muted);
+  max-width: 540px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* ── Features Grid ───────────────────────────────────────────── */
+.landing-features {
+  padding: 70px 24px;
+  max-width: var(--landing-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.landing-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.landing-feature-card {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--landing-surface-card);
+  border: 1px solid var(--landing-border);
+  box-shadow: var(--landing-shadow-card);
+  transition: border-color 0.15s ease, background 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-feature-card:hover {
+  border-color: var(--landing-border-hover);
+  background: var(--landing-surface-hover);
+}
+
+.landing-feature-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--landing-surface-elevated);
+  border: 1px solid var(--landing-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--landing-border-active);
+}
+
+/* ── Pricing Grid ────────────────────────────────────────────── */
+.landing-pricing {
+  padding: 70px 24px 90px;
+  max-width: var(--landing-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.landing-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.landing-pricing-card {
+  border-radius: 12px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--landing-surface-card);
+  border: 1px solid var(--landing-border);
+  box-shadow: var(--landing-shadow-card);
+  transition: border-color 0.15s ease;
+  position: relative;
+}
+
+.landing-pricing-card:hover {
+  border-color: var(--landing-border-hover);
+}
+
+.landing-pricing-card.highlighted {
+  background: var(--landing-highlight-card);
+  border: 2px solid var(--landing-border-active);
+  box-shadow: 0 8px 30px rgba(54, 200, 25, 0.18);
+}
+
+/* ── Footer ──────────────────────────────────────────────────── */
+.landing-footer {
+  border-top: 1px solid var(--landing-border-subtle);
+  padding: 32px 24px;
+  background: var(--landing-footer-bg);
+  color: var(--landing-footer-text);
+  font-size: 13px;
+  margin-top: auto;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (max-width: 768px) {
+  .landing-header {
+    padding: 12px 16px;
+  }
+  .landing-hero {
+    padding: 48px 16px 36px;
+  }
+  .landing-features-grid,
+  .landing-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+}
