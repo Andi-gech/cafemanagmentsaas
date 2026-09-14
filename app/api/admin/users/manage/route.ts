@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession, isSuperAdminEmail } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
+import { recordAdminAuditLog } from "@/lib/audit";
 import { ObjectId } from "mongodb";
+
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +75,17 @@ export async function POST(request: NextRequest) {
         }
         await db.collection("session").deleteMany({ $or: sessionConditions });
 
+        await recordAdminAuditLog({
+          adminId: callerId,
+          adminEmail: adminSession.user.email,
+          action: "USER_BAN",
+          category: "security",
+          targetType: "user",
+          targetId,
+          targetName: targetUser.name || targetUser.email,
+          metadata: { targetEmail: targetUser.email, reason: reason?.trim() || "Suspended by super admin" },
+        });
+
         return NextResponse.json({
           success: true,
           message: `User ${targetUser.email} has been suspended and all active sessions revoked.`,
@@ -90,6 +103,17 @@ export async function POST(request: NextRequest) {
             },
           }
         );
+
+        await recordAdminAuditLog({
+          adminId: callerId,
+          adminEmail: adminSession.user.email,
+          action: "USER_UNBAN",
+          category: "security",
+          targetType: "user",
+          targetId,
+          targetName: targetUser.name || targetUser.email,
+          metadata: { targetEmail: targetUser.email },
+        });
 
         return NextResponse.json({
           success: true,
@@ -124,6 +148,17 @@ export async function POST(request: NextRequest) {
           }
         );
 
+        await recordAdminAuditLog({
+          adminId: callerId,
+          adminEmail: adminSession.user.email,
+          action: "USER_ROLE_CHANGE",
+          category: "security",
+          targetType: "user",
+          targetId,
+          targetName: targetUser.name || targetUser.email,
+          metadata: { targetEmail: targetUser.email, newRole: role, oldRole: targetUser.role },
+        });
+
         return NextResponse.json({
           success: true,
           message: `User ${targetUser.email} role updated to ${role === "admin" ? "Super Admin" : "Standard User"}.`,
@@ -140,6 +175,17 @@ export async function POST(request: NextRequest) {
             },
           }
         );
+
+        await recordAdminAuditLog({
+          adminId: callerId,
+          adminEmail: adminSession.user.email,
+          action: "USER_VERIFY_EMAIL",
+          category: "security",
+          targetType: "user",
+          targetId,
+          targetName: targetUser.name || targetUser.email,
+          metadata: { targetEmail: targetUser.email },
+        });
 
         return NextResponse.json({
           success: true,
@@ -171,6 +217,17 @@ export async function POST(request: NextRequest) {
           db.collection("session").deleteMany({ $or: userOrObjIdConditions }),
           db.collection("member").deleteMany({ $or: userOrObjIdConditions }),
         ]);
+
+        await recordAdminAuditLog({
+          adminId: callerId,
+          adminEmail: adminSession.user.email,
+          action: "USER_DELETE",
+          category: "security",
+          targetType: "user",
+          targetId,
+          targetName: targetUser.name || targetUser.email,
+          metadata: { targetEmail: targetUser.email },
+        });
 
         return NextResponse.json({
           success: true,

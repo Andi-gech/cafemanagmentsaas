@@ -11,6 +11,9 @@ import {
   ShieldCheck,
   LogOut,
   UserCheck,
+  Megaphone,
+  Activity,
+  FileText,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -19,6 +22,13 @@ const adminNavItems = [
   { label: "Users & Accounts", href: "/admin/users", icon: UserCheck },
   { label: "Tenants & Workspaces", href: "/admin/tenants", icon: Building2 },
   { label: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
+  { label: "Payments & Webhooks", href: "/admin/payments", icon: Activity },
+];
+
+const platformNavItems = [
+  { label: "Broadcasts & Alerts", href: "/admin/broadcasts", icon: Megaphone },
+  { label: "Audit Trail", href: "/admin/audit-logs", icon: FileText },
+  { label: "System Diagnostics", href: "/admin/system", icon: Activity },
 ];
 
 
@@ -48,6 +58,23 @@ export default function AdminSidebar() {
       <nav className="sidebar-nav">
         <span className="sidebar-section-label">Administration</span>
         {adminNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`sidebar-link${isActive ? " active" : ""}`}
+              id={`admin-nav-${item.label.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+            >
+              <Icon size={18} />
+              {item.label}
+            </Link>
+          );
+        })}
+
+        <span className="sidebar-section-label" style={{ marginTop: 24 }}>Platform Operations</span>
+        {platformNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
           return (

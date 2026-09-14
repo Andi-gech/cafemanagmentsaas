@@ -171,6 +171,29 @@ export async function GET(request: NextRequest) {
       subMap.set(String(sub.organizationId), sub);
     });
 
+    // 5.5 Aggregate order telemetry for health status
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const orderMetrics = orgIds.length > 0 ? await db.collection("orders").aggregate([
+      { $match: { organizationId: { $in: orgIds } } },
+      {
+        $group: {
+          _id: "$organizationId",
+          lastOrderAt: { $max: "$createdAt" },
+          recentOrderCount: {
+            $sum: { $cond: [{ $gte: ["$createdAt", sevenDaysAgo] }, 1, 0] },
+          },
+          totalOrders: { $sum: 1 },
+        },
+      },
+    ]).toArray() : [];
+
+    const orderMap = new Map<string, any>();
+    orderMetrics.forEach((m: any) => {
+      orderMap.set(String(m._id), m);
+    });
+
     const now = new Date();
 
     // 6. Build organization-centric Tenant response
@@ -187,6 +210,27 @@ export async function GET(request: NextRequest) {
         ? sub.allowedAccess !== false && (sub.plan === "free" || isDateValid)
         : true; // Default access to starter if not explicitly revoked
 
+      // Compute health status
+      const orderStats = orderMap.get(orgId);
+      const lastOrder = orderStats?.lastOrderAt ? new Date(orderStats.lastOrderAt) : null;
+      const hoursSinceLastOrder = lastOrder
+        ? (now.getTime() - lastOrder.getTime()) / (1000 * 60 * 60)
+        : null;
+
+      let healthStatus: "active" | "at_risk" | "dormant" | "new" = "new";
+      if (hoursSinceLastOrder !== null) {
+        if (hoursSinceLastOrder <= 48) {
+          healthStatus = "active";
+        } else if (hoursSinceLastOrder <= 168) {
+          healthStatus = "at_risk";
+        } else {
+          healthStatus = "dormant";
+        }
+      } else {
+        const ageDays = (now.getTime() - new Date(org.createdAt || now).getTime()) / (1000 * 60 * 60 * 24);
+        healthStatus = ageDays > 7 ? "dormant" : "new";
+      }
+
       return {
         id: orgId,
         organizationId: orgId,
@@ -195,6 +239,17 @@ export async function GET(request: NextRequest) {
         logo: org.logo || null,
         createdAt: org.createdAt,
         memberCount: orgMembers.length,
+        healthStatus,
+        lastOrderAt: lastOrder,
+        orderCount7d: orderStats?.recentOrderCount || 0,
+        totalOrders: orderStats?.totalOrders || 0,
+        featureFlags: org.featureFlags || {
+          enableKds: true,
+          enableRooms: true,
+          enableMeatLog: true,
+          enableTableQr: true,
+          enableInventory: true,
+        },
         owner: ownerUser
           ? {
               id: String(ownerUser.id || ownerUser._id),

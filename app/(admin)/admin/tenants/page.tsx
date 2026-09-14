@@ -13,6 +13,11 @@ import {
   ExternalLink,
   LogIn,
   Loader2,
+  Sliders,
+  Wrench,
+  Download,
+  AlertTriangle,
+  Activity,
 } from "lucide-react";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 import { authClient } from "@/lib/auth-client";
@@ -22,9 +27,20 @@ export default function AdminTenantsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
+  const [healthFilter, setHealthFilter] = useState("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [impersonatingOwnerId, setImpersonatingOwnerId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState("");
+
+  // Modals state
+  const [featuresModalTenant, setFeaturesModalTenant] = useState<any | null>(null);
+  const [tempFeatureFlags, setTempFeatureFlags] = useState<Record<string, boolean>>({});
+  const [savingFeatures, setSavingFeatures] = useState(false);
+
+  const [rescueModalTenant, setRescueModalTenant] = useState<any | null>(null);
+  const [purgeConfirmInput, setPurgeConfirmInput] = useState("");
+  const [rescueLoading, setRescueLoading] = useState(false);
+
 
   const handleImpersonateOwner = async (ownerId: string, slug: string) => {
     setImpersonatingOwnerId(ownerId);
@@ -97,6 +113,96 @@ export default function AdminTenantsPage() {
     }
   };
 
+  const handleSaveFeatures = async () => {
+    if (!featuresModalTenant) return;
+    setSavingFeatures(true);
+    try {
+      const res = await fetch("/api/admin/tenants/features", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: featuresModalTenant.id,
+          featureFlags: tempFeatureFlags,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSuccessMsg("Feature modules updated successfully!");
+        setTimeout(() => setSuccessMsg(""), 3500);
+        setFeaturesModalTenant(null);
+        await loadTenants();
+      } else {
+        alert(data.error || "Failed to update features");
+      }
+    } catch (e: any) {
+      alert(e.message || "Failed to update features");
+    } finally {
+      setSavingFeatures(false);
+    }
+  };
+
+  const handlePurgeTestData = async () => {
+    if (!rescueModalTenant) return;
+    if (purgeConfirmInput !== "PURGE-TEST-DATA") {
+      alert("Please type PURGE-TEST-DATA exactly to confirm.");
+      return;
+    }
+
+    setRescueLoading(true);
+    try {
+      const res = await fetch("/api/admin/tenants/rescue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "purge-test-data",
+          organizationId: rescueModalTenant.id,
+          confirmToken: purgeConfirmInput,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message || "Test data successfully purged!");
+        setRescueModalTenant(null);
+        setPurgeConfirmInput("");
+        await loadTenants();
+      } else {
+        alert(data.error || "Failed to purge test data");
+      }
+    } catch (e: any) {
+      alert(e.message || "Failed to purge test data");
+    } finally {
+      setRescueLoading(false);
+    }
+  };
+
+  const handleExportBackup = async (orgId: string, orgName: string) => {
+    try {
+      const res = await fetch("/api/admin/tenants/rescue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "export-backup",
+          organizationId: orgId,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.exportData) {
+        const jsonStr = JSON.stringify(data.exportData, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `backup-${orgName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        alert(data.error || "Failed to export backup");
+      }
+    } catch (e: any) {
+      alert(e.message || "Failed to export backup");
+    }
+  };
+
   const filteredTenants = tenants.filter((t) => {
     const term = searchTerm.toLowerCase();
     const matchesSearch =
@@ -112,6 +218,11 @@ export default function AdminTenantsPage() {
     if (filterPlan === "free") return !t.subscription || t.subscription?.plan === "free";
     if (filterPlan === "blocked")
       return t.owner?.banned || t.subscription?.allowedAccess === false;
+
+    if (healthFilter !== "all" && t.healthStatus !== healthFilter) {
+      return false;
+    }
+
     return true;
   });
 
@@ -179,7 +290,7 @@ export default function AdminTenantsPage() {
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {[
-              { id: "all", label: "All Tenants" },
+              { id: "all", label: "All Plans" },
               {
                 id: "monthly",
                 label: `${monthlyDef.name} (${monthlyDef.currencySymbol}${monthlyDef.price})`,
@@ -202,6 +313,29 @@ export default function AdminTenantsPage() {
           </div>
         </div>
 
+        {/* Health Telemetry Quick Filter */}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4, marginRight: 4 }}>
+            <Activity size={14} color="var(--accent)" /> Engagement Health:
+          </span>
+          {[
+            { id: "all", label: "All Tenants" },
+            { id: "active", label: "🟢 Active (Orders in 48h)" },
+            { id: "at_risk", label: "🟡 At Risk (Inactivity)" },
+            { id: "dormant", label: "🔴 Dormant (>7d)" },
+            { id: "new", label: "🔵 New Workspace" },
+          ].map((h) => (
+            <button
+              key={h.id}
+              className={`btn btn-sm ${healthFilter === h.id ? "btn-primary" : "btn-secondary"}`}
+              style={{ fontSize: 12, padding: "3px 10px", height: "auto" }}
+              onClick={() => setHealthFilter(h.id)}
+            >
+              {h.label}
+            </button>
+          ))}
+        </div>
+
         {/* Tenants Table */}
         <div className="card">
           <div className="card-body" style={{ padding: 0 }}>
@@ -219,6 +353,7 @@ export default function AdminTenantsPage() {
                   <thead>
                     <tr>
                       <th>Workspace (Tenant)</th>
+                      <th>Health & Telemetry</th>
                       <th>Owner Account</th>
                       <th>Subscription Plan</th>
                       <th>Tenant Status</th>
@@ -286,6 +421,29 @@ export default function AdminTenantsPage() {
                                   </Link>
                                 </div>
                               </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            <div>
+                              {tenant.healthStatus === "active" ? (
+                                <span className="badge badge-green" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <CheckCircle size={11} /> Active ({tenant.orderCount7d || 0} orders / 7d)
+                                </span>
+                              ) : tenant.healthStatus === "at_risk" ? (
+                                <span className="badge badge-yellow" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <AlertTriangle size={11} /> At Risk (Inactivity)
+                                </span>
+                              ) : tenant.healthStatus === "dormant" ? (
+                                <span className="badge badge-red" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <XCircle size={11} /> Dormant (&gt;7d)
+                                </span>
+                              ) : (
+                                <span className="badge badge-blue">New Workspace</span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+                              {tenant.lastOrderAt ? `Last: ${new Date(tenant.lastOrderAt).toLocaleDateString()}` : "No orders"}
                             </div>
                           </td>
 
@@ -379,6 +537,39 @@ export default function AdminTenantsPage() {
                                   )}
                                 </button>
                               )}
+
+                              {/* 0.1 Features Modal Trigger */}
+                              <button
+                                className="btn btn-sm btn-ghost"
+                                title="Manage tenant feature flags (KDS, Rooms, Meat Log, Table QR, Inventory)"
+                                onClick={() => {
+                                  setFeaturesModalTenant(tenant);
+                                  setTempFeatureFlags(
+                                    tenant.featureFlags || {
+                                      enableKds: true,
+                                      enableRooms: true,
+                                      enableMeatLog: true,
+                                      enableTableQr: true,
+                                      enableInventory: true,
+                                    }
+                                  );
+                                }}
+                              >
+                                <Sliders size={13} /> Features
+                              </button>
+
+                              {/* 0.2 Rescue & Reset Modal Trigger */}
+                              <button
+                                className="btn btn-sm btn-ghost"
+                                style={{ color: "var(--warning)" }}
+                                title="Purge test data or export workspace backup"
+                                onClick={() => {
+                                  setRescueModalTenant(tenant);
+                                  setPurgeConfirmInput("");
+                                }}
+                              >
+                                <Wrench size={13} /> Rescue
+                              </button>
 
                               {/* 1. Toggle Access Button */}
                               {hasAccess ? (
@@ -502,6 +693,214 @@ export default function AdminTenantsPage() {
           </div>
         </div>
       </div>
+
+      {/* Feature Flags Modal */}
+      {featuresModalTenant && (
+        <div
+          className="modal-overlay"
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0,0,0,0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 20,
+          }}
+          onClick={() => setFeaturesModalTenant(null)}
+        >
+          <div
+            className="card"
+            style={{ maxWidth: 520, width: "100%", maxHeight: "90vh", overflowY: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Sliders size={18} color="var(--accent)" />
+                  Feature Modules — {featuresModalTenant.name}
+                </div>
+                <div className="card-description">
+                  Dynamically enable or restrict operational capabilities for this café workspace.
+                </div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setFeaturesModalTenant(null)}>
+                ✕
+              </button>
+            </div>
+
+            <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {[
+                {
+                  key: "enableKds",
+                  label: "Kitchen Display System (KDS)",
+                  sub: "Live digital order dispatch screen for kitchen prep stations and baristas.",
+                },
+                {
+                  key: "enableRooms",
+                  label: "Room & Table Hold Management",
+                  sub: "VIP lounge reservations, private room hold timers, and custom deposits.",
+                },
+                {
+                  key: "enableMeatLog",
+                  label: "Meat Log & Butcher Portions",
+                  sub: "Raw meat inventory receiving, shrinkage tracking, and portion accountability.",
+                },
+                {
+                  key: "enableTableQr",
+                  label: "Customer QR Self-Ordering",
+                  sub: "Dine-in guests can scan table QR codes to browse menu and order directly.",
+                },
+                {
+                  key: "enableInventory",
+                  label: "Inventory & Outflows Tracking",
+                  sub: "Stock movement, ingredient depletion logs, and petty cash outflows.",
+                },
+              ].map((feat) => {
+                const isEnabled = tempFeatureFlags[feat.key] !== false;
+                return (
+                  <div
+                    key={feat.key}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      padding: "10px 14px",
+                      background: "var(--bg-elevated)",
+                      borderRadius: "var(--radius-md)",
+                    }}
+                  >
+                    <div>
+                      <strong style={{ fontSize: 13, color: "var(--text-primary)" }}>{feat.label}</strong>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{feat.sub}</div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isEnabled}
+                      onChange={(e) =>
+                        setTempFeatureFlags((prev) => ({
+                          ...prev,
+                          [feat.key]: e.target.checked,
+                        }))
+                      }
+                      style={{ width: 18, height: 18, cursor: "pointer", marginTop: 2 }}
+                    />
+                  </div>
+                );
+              })}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button className="btn btn-secondary" onClick={() => setFeaturesModalTenant(null)}>
+                  Cancel
+                </button>
+                <button
+                  className="btn btn-primary"
+                  disabled={savingFeatures}
+                  onClick={handleSaveFeatures}
+                >
+                  {savingFeatures ? "Saving Modules..." : "Save Feature Flags"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tenant Rescue & Reset Modal */}
+      {rescueModalTenant && (
+        <div
+          className="modal-overlay"
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0,0,0,0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 20,
+          }}
+          onClick={() => setRescueModalTenant(null)}
+        >
+          <div
+            className="card"
+            style={{ maxWidth: 540, width: "100%", maxHeight: "90vh", overflowY: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--warning)" }}>
+                  <Wrench size={18} />
+                  Workspace Maintenance & Rescue — {rescueModalTenant.name}
+                </div>
+                <div className="card-description">Administrative backup export and safe test data purge tools</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setRescueModalTenant(null)}>
+                ✕
+              </button>
+            </div>
+
+            <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              {/* Export Backup Section */}
+              <div style={{ padding: "14px", background: "var(--bg-elevated)", borderRadius: "var(--radius-md)" }}>
+                <strong style={{ fontSize: 14, color: "var(--text-primary)" }}>Export Workspace Configuration:</strong>
+                <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 12px" }}>
+                  Download a complete JSON backup of this café's menus, categories, tables, and settings.
+                </p>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                  onClick={() => handleExportBackup(rescueModalTenant.id, rescueModalTenant.name)}
+                >
+                  <Download size={14} /> Download Configuration Backup (.json)
+                </button>
+              </div>
+
+              {/* Purge Test Data Section */}
+              <div style={{ padding: "14px", background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: "var(--radius-md)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--danger)", fontWeight: 700, fontSize: 14 }}>
+                  <AlertTriangle size={16} />
+                  Purge Test Orders & Register Shifts
+                </div>
+                <p style={{ fontSize: 12, color: "var(--text-secondary)", margin: "6px 0 12px" }}>
+                  Use this before a client's grand opening to clear all test POS orders, receipts, and cashier shifts.
+                  <strong> Menus, tables, rooms, and staff accounts will be safely preserved.</strong>
+                </p>
+
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ fontSize: 12, color: "var(--text-muted)", display: "block", marginBottom: 4 }}>
+                    Type <code style={{ color: "var(--danger)", fontWeight: 700 }}>PURGE-TEST-DATA</code> to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="PURGE-TEST-DATA"
+                    value={purgeConfirmInput}
+                    onChange={(e) => setPurgeConfirmInput(e.target.value)}
+                  />
+                </div>
+
+                <button
+                  className="btn btn-primary btn-sm"
+                  style={{ background: "var(--danger)", borderColor: "var(--danger)" }}
+                  disabled={rescueLoading || purgeConfirmInput !== "PURGE-TEST-DATA"}
+                  onClick={handlePurgeTestData}
+                >
+                  {rescueLoading ? "Purging Transactions..." : "Confirm & Purge Test Data"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

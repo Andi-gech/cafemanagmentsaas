@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { validateSuperAdminSession, isSuperAdminEmail } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
+import { recordAdminAuditLog } from "@/lib/audit";
 import { ObjectId } from "mongodb";
+
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +91,18 @@ export async function POST(request: NextRequest) {
         orgName = org.name;
       }
     }
+
+    // Record audit event
+    await recordAdminAuditLog({
+      adminId: String(adminSession.user.id),
+      adminEmail: adminSession.user.email,
+      action: "IMPERSONATE_START",
+      category: "security",
+      targetType: "user",
+      targetId,
+      targetName: targetUser.name || targetUser.email,
+      metadata: { targetEmail: targetUser.email, redirectUrl, orgName },
+    });
 
     // 3. Trigger Impersonation Session via Better Auth
     const reqHeaders = await headers();

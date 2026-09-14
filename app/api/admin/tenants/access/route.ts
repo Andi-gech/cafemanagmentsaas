@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
 import { adminUpdateTenantAccess } from "@/lib/subscriptions";
+import { recordAdminAuditLog } from "@/lib/audit";
 import { ObjectId } from "mongodb";
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -98,6 +100,16 @@ export async function POST(request: NextRequest) {
         plan,
         extendDays,
         status,
+      });
+
+      await recordAdminAuditLog({
+        adminId: String(session.user.id),
+        adminEmail: session.user.email,
+        action: allowedAccess === false ? "TENANT_SUSPEND" : "SUBSCRIPTION_UPDATE",
+        category: "billing",
+        targetType: "organization",
+        targetId: String(targetOrgId),
+        metadata: { allowedAccess, plan, extendDays, status, userId },
       });
     }
 
