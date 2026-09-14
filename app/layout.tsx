@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
 import { PwaProvider } from "@/components/pwa-provider";
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
+import ImpersonationBanner from "@/components/impersonation-banner";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -71,6 +72,7 @@ export default function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             <PwaProvider>
+              <ImpersonationBanner />
               {children}
               <PwaInstallBanner />
             </PwaProvider>
@@ -80,4 +82,5 @@ export default function RootLayout({
     </html>
   );
 }
+
 

@@ -11,8 +11,11 @@ import {
   RotateCw,
   Ban,
   ExternalLink,
+  LogIn,
+  Loader2,
 } from "lucide-react";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
+import { authClient } from "@/lib/auth-client";
 
 export default function AdminTenantsPage() {
   const [tenants, setTenants] = useState<any[]>([]);
@@ -20,7 +23,29 @@ export default function AdminTenantsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [impersonatingOwnerId, setImpersonatingOwnerId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState("");
+
+  const handleImpersonateOwner = async (ownerId: string, slug: string) => {
+    setImpersonatingOwnerId(ownerId);
+    try {
+      const res = await fetch("/api/admin/impersonate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: ownerId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Impersonation failed");
+      if (data.useClientSDK) {
+        await authClient.admin.impersonateUser({ userId: ownerId });
+      }
+      window.location.href = `/w/${slug}/dashboard`;
+    } catch (err: any) {
+      alert(err.message || "Failed to impersonate tenant owner");
+      setImpersonatingOwnerId(null);
+    }
+  };
+
 
   const loadTenants = async () => {
     setLoading(true);
@@ -323,7 +348,38 @@ export default function AdminTenantsPage() {
                           </td>
 
                           <td style={{ textAlign: "right" }}>
-                            <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                            <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center" }}>
+                              {/* 0. Impersonate Owner Button */}
+                              {tenant.owner && (
+                                <button
+                                  className="btn btn-sm btn-primary"
+                                  style={{
+                                    background: "var(--gradient-brand)",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 5,
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                  }}
+                                  title={`Impersonate ${tenant.owner.name || tenant.owner.email} and enter ${tenant.name}`}
+                                  disabled={isUpdating || isBanned || impersonatingOwnerId === tenant.owner.id}
+                                  onClick={() => handleImpersonateOwner(tenant.owner.id, tenant.slug)}
+                                  id={`btn-impersonate-tenant-${tenant.id}`}
+                                >
+                                  {impersonatingOwnerId === tenant.owner.id ? (
+                                    <>
+                                      <Loader2 size={13} className="spinner" />
+                                      Entering...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <LogIn size={13} />
+                                      Impersonate Owner
+                                    </>
+                                  )}
+                                </button>
+                              )}
+
                               {/* 1. Toggle Access Button */}
                               {hasAccess ? (
                                 <button

@@ -13,13 +13,39 @@ import {
   ArrowRight,
   ShieldCheck,
   Calendar,
+  UserCheck,
+  LogIn,
+  Loader2,
 } from "lucide-react";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
+import { authClient } from "@/lib/auth-client";
 
 export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
   const [recentUsers, setRecentUsers] = useState<any[]>([]);
+  const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+
+  const handleImpersonate = async (userId: string) => {
+    setImpersonatingId(userId);
+    try {
+      const res = await fetch("/api/admin/impersonate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Impersonation failed");
+      if (data.useClientSDK) {
+        await authClient.admin.impersonateUser({ userId });
+      }
+      window.location.href = data.redirectUrl || "/dashboard";
+    } catch (err: any) {
+      alert(err.message || "Failed to impersonate user");
+      setImpersonatingId(null);
+    }
+  };
+
 
   useEffect(() => {
     fetch("/api/admin/stats")
@@ -89,10 +115,16 @@ export default function AdminOverviewPage() {
             Manage owners, company tenants, and toggle monthly/yearly subscription access
           </div>
         </div>
-        <Link href="/admin/tenants" className="btn btn-primary btn-sm" id="btn-admin-manage-tenants">
-          <Users size={15} />
-          Manage Tenants
-        </Link>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link href="/admin/users" className="btn btn-secondary btn-sm" id="btn-admin-manage-users">
+            <UserCheck size={15} />
+            Manage Users
+          </Link>
+          <Link href="/admin/tenants" className="btn btn-primary btn-sm" id="btn-admin-manage-tenants">
+            <Users size={15} />
+            Manage Tenants
+          </Link>
+        </div>
       </header>
 
       <div className="page-content">
@@ -172,9 +204,14 @@ export default function AdminOverviewPage() {
               <div className="card-title">Recent Tenant Registrations</div>
               <div className="card-description">Newest owners and users registered in your platform</div>
             </div>
-            <Link href="/admin/tenants" className="btn btn-ghost btn-sm">
-              View all tenants <ArrowRight size={14} style={{ marginLeft: 4 }} />
-            </Link>
+            <div style={{ display: "flex", gap: 12 }}>
+              <Link href="/admin/users" className="btn btn-ghost btn-sm">
+                View all users <ArrowRight size={14} style={{ marginLeft: 4 }} />
+              </Link>
+              <Link href="/admin/tenants" className="btn btn-ghost btn-sm">
+                View all tenants <ArrowRight size={14} style={{ marginLeft: 4 }} />
+              </Link>
+            </div>
           </div>
           <div className="card-body" style={{ padding: 0 }}>
             {recentUsers.length === 0 ? (
@@ -228,9 +265,32 @@ export default function AdminOverviewPage() {
                           )}
                         </td>
                         <td style={{ textAlign: "right" }}>
-                          <Link href="/admin/tenants" className="btn btn-ghost btn-sm">
-                            Manage
-                          </Link>
+                          <div style={{ display: "inline-flex", gap: 6, alignItems: "center", justifyContent: "flex-end" }}>
+                            <button
+                              className="btn btn-sm btn-primary"
+                              style={{
+                                background: "var(--gradient-brand)",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 8px",
+                                fontSize: 12,
+                              }}
+                              title={`Impersonate ${user.name || user.email}`}
+                              disabled={user.banned || impersonatingId === user.id}
+                              onClick={() => handleImpersonate(user.id)}
+                            >
+                              {impersonatingId === user.id ? (
+                                <Loader2 size={12} className="spinner" />
+                              ) : (
+                                <LogIn size={12} />
+                              )}
+                              Impersonate
+                            </button>
+                            <Link href="/admin/users" className="btn btn-ghost btn-sm">
+                              Manage
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     ))}

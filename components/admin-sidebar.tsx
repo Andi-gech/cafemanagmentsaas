@@ -5,18 +5,22 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
+  Building2,
   CreditCard,
   ArrowLeft,
   ShieldCheck,
   LogOut,
+  UserCheck,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
 const adminNavItems = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
-  { label: "Tenants & Owners", href: "/admin/tenants", icon: Users },
+  { label: "Users & Accounts", href: "/admin/users", icon: UserCheck },
+  { label: "Tenants & Workspaces", href: "/admin/tenants", icon: Building2 },
   { label: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
 ];
+
 
 export default function AdminSidebar() {
   const pathname = usePathname();
