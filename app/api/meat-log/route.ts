@@ -4,6 +4,7 @@ import {
   getDailyMeatLogs,
   calculateSoldMeatKgToday,
 } from "@/lib/features/meat-log";
+import { recordSystemActivity, extractClientIp } from "@/lib/system-logger";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,29 @@ export async function POST(req: NextRequest) {
       notes,
       recordedBy,
     });
+
+    recordSystemActivity({
+      userId: recordedBy || "chef",
+      userEmail: "kitchen@cafe.local",
+      userName: recordedBy || "Kitchen Butcher",
+      userRole: "chef",
+      organizationId,
+      module: "INVENTORY",
+      action: "MEAT_LOG_RECORDED",
+      method: "POST",
+      path: "/api/meat-log",
+      statusCode: 201,
+      status: "SUCCESS",
+      ip: extractClientIp(req.headers),
+      userAgent: req.headers.get("user-agent") || undefined,
+      details: {
+        date,
+        meatType,
+        morningIntakeKg,
+        eveningRemainingKg,
+        notes,
+      },
+    }).catch(() => {});
 
     return NextResponse.json({ success: true, log });
   } catch (err: any) {

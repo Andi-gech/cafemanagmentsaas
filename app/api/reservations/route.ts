@@ -9,6 +9,7 @@ import {
 import { sendReservationConfirmationEmail } from "@/lib/email";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { recordSystemActivity, extractClientIp } from "@/lib/system-logger";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,31 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    recordSystemActivity({
+      userId: guestEmail || guestPhone || "guest",
+      userEmail: guestEmail || "guest@booking.local",
+      userName: guestName || "Guest",
+      userRole: "guest",
+      organizationId,
+      module: "RESERVATIONS",
+      action: "RESERVATION_CREATE",
+      method: "POST",
+      path: "/api/reservations",
+      statusCode: 201,
+      status: "SUCCESS",
+      ip: extractClientIp(req.headers),
+      userAgent: req.headers.get("user-agent") || undefined,
+      details: {
+        reservationId: reservation.id,
+        guestName,
+        partySize,
+        date,
+        time,
+        tableNumber,
+        roomNumber,
+      },
+    }).catch(() => {});
+
     return NextResponse.json({ success: true, reservation });
   } catch (err: any) {
     console.error("Error creating reservation:", err);
@@ -121,6 +147,23 @@ export async function PATCH(req: NextRequest) {
       status as ReservationStatus,
       tableNumber
     );
+
+    recordSystemActivity({
+      userId: "staff",
+      userEmail: "host@cafe.local",
+      userName: "Host Staff",
+      userRole: "host",
+      organizationId,
+      module: "RESERVATIONS",
+      action: `RESERVATION_${status}`,
+      method: "PATCH",
+      path: "/api/reservations",
+      statusCode: 200,
+      status: "SUCCESS",
+      ip: extractClientIp(req.headers),
+      userAgent: req.headers.get("user-agent") || undefined,
+      details: { reservationId, status, tableNumber },
+    }).catch(() => {});
 
     return NextResponse.json({ success });
   } catch (err: any) {

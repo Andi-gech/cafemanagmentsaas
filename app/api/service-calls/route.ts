@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveServiceCalls, updateServiceCallStatus, ServiceCallStatus } from "@/lib/features/service-calls";
+import { recordSystemActivity, extractClientIp } from "@/lib/system-logger";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,23 @@ export async function PATCH(req: NextRequest) {
       status as ServiceCallStatus,
       staffName || "Staff"
     );
+
+    recordSystemActivity({
+      userId: staffName || "staff",
+      userEmail: "staff@cafe.local",
+      userName: staffName || "Floor Staff",
+      userRole: "server",
+      organizationId,
+      module: "SERVICE",
+      action: `SERVICE_CALL_${status}`,
+      method: "PATCH",
+      path: "/api/service-calls",
+      statusCode: 200,
+      status: "SUCCESS",
+      ip: extractClientIp(req.headers),
+      userAgent: req.headers.get("user-agent") || undefined,
+      details: { callId, status, staffName },
+    }).catch(() => {});
 
     return NextResponse.json({ success });
   } catch (err: any) {
