@@ -7,6 +7,18 @@ import { SUBSCRIPTION_CONFIG, PlanId } from "@/config/subscriptions";
 export type PlanType = PlanId;
 export type SubscriptionStatus = "active" | "expired" | "canceled" | "past_due";
 
+export const DEFAULT_GRACE_PERIOD_DAYS = 5;
+
+export interface EmergencyExtension {
+  grantedAt: Date;
+  grantedByAdminId: string;
+  grantedByAdminEmail: string;
+  days: number;
+  reason: string;
+  previousEndDate: Date;
+  newEndDate: Date;
+}
+
 export interface Subscription {
   id: string;
   organizationId: string;
@@ -23,8 +35,24 @@ export interface Subscription {
   parentSubscriptionId?: string;
   inheritedFromOrgId?: string;
   isInherited?: boolean;
+  gracePeriodDays?: number; // Configurable grace period in days
+  gracePeriodEndsAt?: Date | null;
+  emergencyExtension?: EmergencyExtension | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type BillingAccessState = "active" | "grace_period" | "expired" | "suspended" | "trial";
+
+export interface SubscriptionBillingDetails {
+  accessAllowed: boolean;
+  billingState: BillingAccessState;
+  isInGracePeriod: boolean;
+  isEmergencyExtended: boolean;
+  daysRemaining: number;
+  graceDaysRemaining: number;
+  gracePeriodEndsAt: Date | null;
+  emergencyExtension: EmergencyExtension | null;
 }
 
 export interface Invoice {
@@ -91,7 +119,95 @@ export async function getSubscriptionByUser(userId: string): Promise<Subscriptio
 }
 
 /**
- * Check if subscription grants active access
+ * Compute the exact operational billing state, remaining days, and grace period countdown
+ */
+export function getSubscriptionBillingState(sub: Subscription | null): SubscriptionBillingDetails {
+  if (!sub || sub.allowedAccess === false) {
+    return {
+      accessAllowed: false,
+      billingState: "suspended",
+      isInGracePeriod: false,
+      isEmergencyExtended: Boolean(sub?.emergencyExtension),
+      daysRemaining: 0,
+      graceDaysRemaining: 0,
+      gracePeriodEndsAt: null,
+      emergencyExtension: sub?.emergencyExtension || null,
+    };
+  }
+
+  const now = new Date();
+
+  // Free Tier
+  if (sub.plan === "free") {
+    const end = new Date(sub.endDate);
+    const msDiff = end.getTime() - now.getTime();
+    const daysRemaining = Math.ceil(msDiff / (1000 * 60 * 60 * 24));
+    return {
+      accessAllowed: sub.status === "active",
+      billingState: sub.status === "active" ? "trial" : "expired",
+      isInGracePeriod: false,
+      isEmergencyExtended: Boolean(sub.emergencyExtension),
+      daysRemaining: Math.max(0, daysRemaining),
+      graceDaysRemaining: 0,
+      gracePeriodEndsAt: null,
+      emergencyExtension: sub.emergencyExtension || null,
+    };
+  }
+
+  const end = new Date(sub.endDate);
+  const msRemaining = end.getTime() - now.getTime();
+  const daysRemaining = Math.ceil(msRemaining / (1000 * 60 * 60 * 24));
+
+  // If still before period end
+  if (now <= end) {
+    return {
+      accessAllowed: sub.status === "active",
+      billingState: "active",
+      isInGracePeriod: false,
+      isEmergencyExtended: Boolean(sub.emergencyExtension),
+      daysRemaining: Math.max(0, daysRemaining),
+      graceDaysRemaining: sub.gracePeriodDays ?? DEFAULT_GRACE_PERIOD_DAYS,
+      gracePeriodEndsAt: sub.gracePeriodEndsAt ? new Date(sub.gracePeriodEndsAt) : null,
+      emergencyExtension: sub.emergencyExtension || null,
+    };
+  }
+
+  // If after period end: check Grace Period
+  const graceDays = sub.gracePeriodDays ?? DEFAULT_GRACE_PERIOD_DAYS;
+  const graceEnd = sub.gracePeriodEndsAt
+    ? new Date(sub.gracePeriodEndsAt)
+    : new Date(end.getTime() + graceDays * 24 * 60 * 60 * 1000);
+
+  const graceRemainingMs = graceEnd.getTime() - now.getTime();
+  const graceDaysRemaining = Math.ceil(graceRemainingMs / (1000 * 60 * 60 * 24));
+
+  if (now <= graceEnd && sub.status !== "canceled") {
+    return {
+      accessAllowed: true, // Service runs during Grace Period!
+      billingState: "grace_period",
+      isInGracePeriod: true,
+      isEmergencyExtended: Boolean(sub.emergencyExtension),
+      daysRemaining, // Negative number showing days overdue
+      graceDaysRemaining: Math.max(0, graceDaysRemaining),
+      gracePeriodEndsAt: graceEnd,
+      emergencyExtension: sub.emergencyExtension || null,
+    };
+  }
+
+  return {
+    accessAllowed: false,
+    billingState: "expired",
+    isInGracePeriod: false,
+    isEmergencyExtended: Boolean(sub.emergencyExtension),
+    daysRemaining,
+    graceDaysRemaining: 0,
+    gracePeriodEndsAt: graceEnd,
+    emergencyExtension: sub.emergencyExtension || null,
+  };
+}
+
+/**
+ * Check if subscription grants active access (including Grace Period safety buffer)
  */
 export function isSubscriptionActive(sub: Subscription | null): boolean {
   if (!sub) return false;
@@ -104,9 +220,18 @@ export function isSubscriptionActive(sub: Subscription | null): boolean {
     return sub.status === "active";
   }
 
-  // Monthly / Yearly check date
-  const isDateValid = new Date(sub.endDate) >= now;
-  return sub.status === "active" && isDateValid;
+  // Check normal period
+  if (sub.status === "active" && new Date(sub.endDate) >= now) {
+    return true;
+  }
+
+  // Check Grace Period buffer to prevent locking out live restaurants during dinner service
+  const graceDays = sub.gracePeriodDays ?? DEFAULT_GRACE_PERIOD_DAYS;
+  const graceEnd = sub.gracePeriodEndsAt
+    ? new Date(sub.gracePeriodEndsAt)
+    : new Date(new Date(sub.endDate).getTime() + graceDays * 24 * 60 * 60 * 1000);
+
+  return now <= graceEnd && sub.status !== "canceled";
 }
 
 /**
@@ -347,6 +472,87 @@ export async function adminUpdateTenantAccess({
 }
 
 /**
+ * Super Admin: 1-Click Emergency Subscription Extension
+ * Extends service duration, refreshes grace period, sets allowedAccess: true,
+ * and records an auditable EmergencyExtension record on the subscription.
+ */
+export async function grantEmergencySubscriptionExtension({
+  organizationId,
+  adminId,
+  adminEmail,
+  days = 7,
+  reason = "Operational service continuity extension",
+}: {
+  organizationId: string;
+  adminId: string;
+  adminEmail: string;
+  days?: number;
+  reason?: string;
+}): Promise<{ success: boolean; subscription: Subscription; previousEndDate: Date; newEndDate: Date }> {
+  const db = await getDb();
+  const existing = await db.collection("subscriptions").findOne({ organizationId });
+  const now = new Date();
+
+  const previousEnd = existing ? new Date(existing.endDate) : now;
+  const baseDate = previousEnd > now ? previousEnd : now;
+  const newEndDate = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+  const gracePeriodEndsAt = new Date(newEndDate.getTime() + DEFAULT_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
+
+  const emergencyRecord: EmergencyExtension = {
+    grantedAt: now,
+    grantedByAdminId: adminId,
+    grantedByAdminEmail: adminEmail,
+    days,
+    reason: reason.trim() || "Operational emergency extension",
+    previousEndDate: previousEnd,
+    newEndDate,
+  };
+
+  const updateFields = {
+    endDate: newEndDate,
+    gracePeriodEndsAt,
+    gracePeriodDays: DEFAULT_GRACE_PERIOD_DAYS,
+    status: "active" as SubscriptionStatus,
+    allowedAccess: true,
+    emergencyExtension: emergencyRecord,
+    updatedAt: now,
+  };
+
+  if (existing) {
+    await db.collection("subscriptions").updateOne({ organizationId }, { $set: updateFields });
+    const updated = await db.collection("subscriptions").findOne({ organizationId });
+    return {
+      success: true,
+      subscription: updated as any,
+      previousEndDate: previousEnd,
+      newEndDate,
+    };
+  } else {
+    const newId = randomUUID();
+    const newSubDoc = {
+      _id: newId as any,
+      id: newId,
+      organizationId,
+      userId: "",
+      plan: "monthly" as PlanType,
+      billingCycle: "monthly" as const,
+      amount: SUBSCRIPTION_CONFIG.plans.cafe.price,
+      currency: SUBSCRIPTION_CONFIG.defaultCurrency,
+      startDate: now,
+      ...updateFields,
+      createdAt: now,
+    };
+    await db.collection("subscriptions").insertOne(newSubDoc);
+    return {
+      success: true,
+      subscription: newSubDoc as any,
+      previousEndDate: previousEnd,
+      newEndDate,
+    };
+  }
+}
+
+/**
  * Auto-provision organization and initial subscription for user if none exists
  */
 export async function autoProvisionOrgAndSubscription(
@@ -433,7 +639,7 @@ export async function checkMemberLimit(
   const sub = await getSubscriptionByOrg(organizationId);
   const plan = sub?.plan || "free";
 
-  const planDef = SUBSCRIPTION_CONFIG.plans[plan] || SUBSCRIPTION_CONFIG.plans.free;
+  const planDef = (SUBSCRIPTION_CONFIG.plans as any)[plan] || SUBSCRIPTION_CONFIG.plans.free;
 
   if (planDef.maxSeats === Infinity) {
     return { allowed: true, max: Infinity, current: 0 };

@@ -18,6 +18,8 @@ import {
   Download,
   AlertTriangle,
   Activity,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 import { authClient } from "@/lib/auth-client";
@@ -40,6 +42,13 @@ export default function AdminTenantsPage() {
   const [rescueModalTenant, setRescueModalTenant] = useState<any | null>(null);
   const [purgeConfirmInput, setPurgeConfirmInput] = useState("");
   const [rescueLoading, setRescueLoading] = useState(false);
+
+  // Emergency Extension Modal state
+  const [extModalTenant, setExtModalTenant] = useState<any | null>(null);
+  const [extDays, setExtDays] = useState(7);
+  const [extReason, setExtReason] = useState("Telebirr / Chapa payment hold");
+  const [extNotifyOwner, setExtNotifyOwner] = useState(true);
+  const [extSubmitting, setExtSubmitting] = useState(false);
 
 
   const handleImpersonateOwner = async (ownerId: string, slug: string) => {
@@ -200,6 +209,38 @@ export default function AdminTenantsPage() {
       }
     } catch (e: any) {
       alert(e.message || "Failed to export backup");
+    }
+  };
+
+  const handleGrantExtension = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extModalTenant) return;
+
+    setExtSubmitting(true);
+    try {
+      const res = await fetch("/api/admin/subscriptions/extend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: extModalTenant.id,
+          days: extDays,
+          reason: extReason,
+          notifyOwner: extNotifyOwner,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSuccessMsg(data.message || `Granted +${extDays} days extension`);
+        setTimeout(() => setSuccessMsg(""), 5000);
+        setExtModalTenant(null);
+        loadTenants();
+      } else {
+        alert(data.error || "Failed to grant emergency extension");
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to grant emergency extension");
+    } finally {
+      setExtSubmitting(false);
     }
   };
 
@@ -571,6 +612,20 @@ export default function AdminTenantsPage() {
                                 <Wrench size={13} /> Rescue
                               </button>
 
+                              {/* 0.3 Emergency Extension Modal Trigger */}
+                              <button
+                                className="btn btn-sm btn-ghost"
+                                style={{ color: "#8b5cf6" }}
+                                title="Grant 1-click emergency extension (+3, +7, +14 days)"
+                                onClick={() => {
+                                  setExtModalTenant(tenant);
+                                  setExtDays(7);
+                                  setExtReason("Telebirr / Chapa payment hold");
+                                }}
+                              >
+                                <ShieldAlert size={13} /> Extend
+                              </button>
+
                               {/* 1. Toggle Access Button */}
                               {hasAccess ? (
                                 <button
@@ -898,6 +953,186 @@ export default function AdminTenantsPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. Emergency Extension Modal */}
+      {extModalTenant && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0, 0, 0, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "var(--bg-card)",
+              border: "1px solid var(--border)",
+              borderRadius: 12,
+              width: "100%",
+              maxWidth: 500,
+              padding: 24,
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <ShieldAlert size={22} style={{ color: "#8b5cf6" }} />
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+                  Emergency Extension: {extModalTenant.name}
+                </h3>
+              </div>
+              <button
+                onClick={() => setExtModalTenant(null)}
+                style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: 18 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 20 }}>
+              Instantly grants operational extension days, refreshes the 5-day grace period, and ensures restaurant POS
+              registers, KDS, and waitstaff tools remain 100% active.
+            </p>
+
+            <form onSubmit={handleGrantExtension}>
+              {/* Quick Days Preset Pills */}
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+                  Extension Duration:
+                </label>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+                  {[
+                    { days: 3, label: "+3 Days (Weekend)" },
+                    { days: 7, label: "+7 Days (Standard)" },
+                    { days: 14, label: "+14 Days (Hold)" },
+                    { days: 30, label: "+30 Days (Month)" },
+                  ].map((p) => (
+                    <button
+                      type="button"
+                      key={p.days}
+                      onClick={() => setExtDays(p.days)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: 6,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        border: `1px solid ${extDays === p.days ? "#8b5cf6" : "var(--border)"}`,
+                        background: extDays === p.days ? "rgba(139, 92, 246, 0.15)" : "var(--bg-main, #0b1118)",
+                        color: extDays === p.days ? "#8b5cf6" : "var(--foreground)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 12, color: "var(--muted)" }}>Or custom days:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={extDays}
+                    onChange={(e) => setExtDays(parseInt(e.target.value) || 1)}
+                    style={{
+                      width: 80,
+                      padding: "6px 10px",
+                      borderRadius: 6,
+                      border: "1px solid var(--border)",
+                      background: "var(--bg-main, #0b1118)",
+                      color: "var(--foreground)",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Reason */}
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+                  Reason / Reference:
+                </label>
+                <input
+                  type="text"
+                  value={extReason}
+                  onChange={(e) => setExtReason(e.target.value)}
+                  placeholder="e.g. Telebirr downtime, bank reconciliation in progress"
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid var(--border)",
+                    background: "var(--bg-main, #0b1118)",
+                    color: "var(--foreground)",
+                    fontSize: 13,
+                    marginBottom: 8,
+                  }}
+                />
+              </div>
+
+              {/* Notify Owner Checkbox */}
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={extNotifyOwner}
+                    onChange={(e) => setExtNotifyOwner(e.target.checked)}
+                    style={{ accentColor: "var(--primary)" }}
+                  />
+                  <span>Dispatch confirmation email to owner ({extModalTenant.owner?.email || "owner"})</span>
+                </label>
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setExtModalTenant(null)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid var(--border)",
+                    background: "transparent",
+                    color: "var(--foreground)",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={extSubmitting}
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#8b5cf6",
+                    color: "#fff",
+                    fontWeight: 600,
+                    cursor: extSubmitting ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 13,
+                  }}
+                >
+                  <ShieldCheck size={16} />
+                  {extSubmitting ? "Granting..." : `Grant +${extDays} Days`}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

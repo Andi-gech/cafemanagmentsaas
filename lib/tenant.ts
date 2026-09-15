@@ -3,7 +3,13 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { getSubscriptionByOrg, isSubscriptionActive, Subscription } from "@/lib/subscriptions";
+import {
+  getSubscriptionByOrg,
+  isSubscriptionActive,
+  getSubscriptionBillingState,
+  Subscription,
+  SubscriptionBillingDetails,
+} from "@/lib/subscriptions";
 import { isSuperAdminEmail } from "@/lib/admin";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 import { getTenantPlanCapabilities, PlanCapabilities } from "@/lib/features/plan-gate";
@@ -53,6 +59,7 @@ export interface TenantContext {
     organizationId: string;
   };
   subscription: Subscription | null;
+  billingDetails?: SubscriptionBillingDetails;
   planCapabilities?: PlanCapabilities;
   seatInfo?: {
     activeMembers: number;
@@ -245,6 +252,7 @@ export const getTenantContext = cache(
           organizationId: orgId,
         },
         subscription,
+        billingDetails: getSubscriptionBillingState(subscription),
         planCapabilities: getTenantPlanCapabilities(subscription, orgDoc),
         seatInfo,
       };
@@ -364,6 +372,7 @@ export interface OrgAccessResult {
     organizationId: string;
   };
   subscription?: Subscription | null;
+  billingDetails?: SubscriptionBillingDetails;
   planCapabilities?: PlanCapabilities;
   isOverQuota?: boolean;
   seatInfo?: {
@@ -675,6 +684,7 @@ export async function requireOrgAccess(
         organizationId: resolvedOrgId,
       },
       subscription,
+      billingDetails: getSubscriptionBillingState(subscription),
       planCapabilities: getTenantPlanCapabilities(subscription, orgDoc),
       isOverQuota,
       seatInfo,

@@ -5,6 +5,7 @@ import { BrandingProvider } from "@/components/branding-provider";
 import Sidebar from "@/components/sidebar";
 import EmailVerificationGate from "@/components/email-verification-gate";
 import RoleGate from "@/components/role-gate";
+import BillingGracePeriodBanner from "@/components/billing-grace-period-banner";
 
 import { headers } from "next/headers";
 
@@ -72,6 +73,7 @@ export default async function ScopedWorkspaceLayout({
         <div className="app-shell">
           <Sidebar />
           <div className="main-content">
+            <BillingGracePeriodBanner />
             <RoleGate
               userRole={tenantContext.membership.role}
               userRoles={tenantContext.membership.roles}

@@ -740,3 +740,99 @@ export async function sendTestEmail({ to }: { to: string }): Promise<{ success: 
     return { success: false, error: err.message || "Unknown error" };
   }
 }
+
+/**
+ * 8. Emergency Subscription Extension Notification
+ */
+export async function sendEmergencyExtensionEmail({
+  to,
+  name,
+  orgName,
+  days,
+  newEndDate,
+  reason,
+}: {
+  to: string;
+  name?: string;
+  orgName: string;
+  days: number;
+  newEndDate: Date | string;
+  reason?: string;
+}): Promise<boolean> {
+  const recipientName = name ? name.trim() : "Valued Partner";
+  const formattedEnd = new Date(newEndDate).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const contentHtml = `
+    <h2 style="font-size: 22px; margin-bottom: 8px;">Service Extension Granted 🛡️</h2>
+    <p>
+      Hello ${recipientName}, an emergency operational extension of <strong>${days} days</strong> has been applied to your workspace <strong>${orgName}</strong>.
+    </p>
+
+    <div class="info-card">
+      <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Workspace:</td>
+          <td style="padding: 6px 0; color: #f8fafc; font-weight: 700; text-align: right;">${orgName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Extension Duration:</td>
+          <td style="padding: 6px 0; color: #10b981; font-weight: 700; text-align: right;">+${days} Days</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Active Coverage Until:</td>
+          <td style="padding: 6px 0; color: #f8fafc; font-weight: 700; text-align: right;">${formattedEnd}</td>
+        </tr>
+        ${
+          reason
+            ? `
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Reason / Reference:</td>
+          <td style="padding: 6px 0; color: #cbd5e1; text-align: right; font-style: italic;">"${reason}"</td>
+        </tr>`
+            : ""
+        }
+      </table>
+    </div>
+
+    <p style="font-size: 14px; color: #cbd5e1; line-height: 1.6;">
+      All your cash registers, kitchen displays (KDS), waiter tablets, and ordering menus will remain <strong>100% active and online without interruption</strong>.
+    </p>
+
+    <div style="text-align: center; margin: 28px 0;">
+      <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://cafemanagmentsaas.vercel.app"}/dashboard" class="btn">
+        Open Workspace Dashboard →
+      </a>
+    </div>
+
+    <p style="font-size: 13px; color: #94a3b8;">
+      Please settle your outstanding subscription through your workspace Billing settings before ${formattedEnd} to ensure permanent service continuation.
+    </p>
+  `;
+
+  try {
+    const transporter = getEmailTransporter();
+    await transporter.sendMail({
+      from: defaultFrom,
+      to,
+      subject: `Emergency Extension: +${days} Days Granted for ${orgName} on CaféOS`,
+      html: renderEmailShell({
+        title: "Service Extension Granted",
+        preheader: `An emergency ${days}-day extension has been applied to ${orgName}.`,
+        contentHtml,
+        footerNote: "This action was authorized by CaféOS Super Administration.",
+      }),
+      text: `Hello ${recipientName},\n\nAn emergency extension of +${days} days has been applied to ${orgName}.\nActive coverage until: ${formattedEnd}\nReason: ${reason || "Service continuity"}`,
+    });
+    console.log(`[Nodemailer] Emergency extension notice delivered to ${to}`);
+    return true;
+  } catch (err) {
+    console.error(`[Nodemailer] Error sending emergency extension notice to ${to}:`, err);
+    return false;
+  }
+}
+

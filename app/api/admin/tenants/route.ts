@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { getSubscriptionBillingState } from "@/lib/subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -270,6 +271,9 @@ export async function GET(request: NextRequest) {
               allowedAccess: sub.allowedAccess !== false,
               startDate: sub.startDate,
               endDate: sub.endDate,
+              gracePeriodEndsAt: sub.gracePeriodEndsAt,
+              emergencyExtension: sub.emergencyExtension,
+              billingDetails: getSubscriptionBillingState(sub),
               isAccessAllowed,
             }
           : {
@@ -281,6 +285,7 @@ export async function GET(request: NextRequest) {
               allowedAccess: true,
               startDate: org.createdAt,
               endDate: null,
+              billingDetails: getSubscriptionBillingState(null),
               isAccessAllowed: true,
             },
       };

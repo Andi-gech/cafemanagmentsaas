@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     if (invoices.length === 0) {
       const activeSub = await getSubscriptionByOrg(targetOrgId);
       if (activeSub && (activeSub.plan === "monthly" || activeSub.plan === "yearly")) {
-        const planDef = SUBSCRIPTION_CONFIG.plans[activeSub.plan];
+        const planDef = (SUBSCRIPTION_CONFIG.plans as any)[activeSub.plan];
         const initialInvoice = await recordInvoice({
           organizationId: targetOrgId,
           userId: activeSub.userId || session.user.id,
