@@ -10,6 +10,7 @@ import {
   sendPasswordResetEmail,
   sendInvitationEmail,
 } from "@/lib/email";
+import { recordSystemActivity } from "@/lib/system-logger";
 
 const db = client.db();
 
@@ -97,6 +98,27 @@ export const auth = betterAuth({
           } catch (err) {
             console.error("[Session Hook] Error verifying social session user:", err);
           }
+
+          // Record session creation / sign-in activity
+          recordSystemActivity({
+            userId: session.userId,
+            userEmail: session.user?.email || "unknown",
+            userName: session.user?.name || "User",
+            userRole: (session.user as any)?.role || "user",
+            module: "AUTH",
+            action: "USER_SIGN_IN",
+            method: "POST",
+            path: "/api/auth/sign-in",
+            statusCode: 200,
+            status: "SUCCESS",
+            ip: session.ipAddress || "127.0.0.1",
+            userAgent: session.userAgent || undefined,
+            details: {
+              sessionId: session.id,
+              expiresAt: session.expiresAt,
+            },
+          }).catch(() => {});
+
           return { data: session };
         },
       },
@@ -113,6 +135,24 @@ export const auth = betterAuth({
           } catch (err) {
             console.error("[Auth Hook] Failed to send welcome email:", err);
           }
+
+          // Record user registration activity
+          recordSystemActivity({
+            userId: user.id,
+            userEmail: user.email,
+            userName: user.name,
+            userRole: (user as any).role || "user",
+            module: "AUTH",
+            action: "USER_SIGN_UP",
+            method: "POST",
+            path: "/api/auth/sign-up",
+            statusCode: 201,
+            status: "SUCCESS",
+            details: {
+              email: user.email,
+              name: user.name,
+            },
+          }).catch(() => {});
         },
       },
     },
@@ -132,6 +172,28 @@ export const auth = betterAuth({
           role: data.role,
           inviteUrl: `${origin}/invite/${data.id}`,
         });
+
+        // Record member invitation activity
+        recordSystemActivity({
+          userId: inviterUser?.id || "system",
+          userEmail: inviterUser?.email || "unknown",
+          userName: inviterUser?.name || "System",
+          userRole: inviterUser?.role || "admin",
+          organizationId: data.organization.id,
+          organizationName: data.organization.name,
+          organizationSlug: data.organization.slug,
+          module: "MEMBERS_RBAC",
+          action: "MEMBER_INVITATION_DISPATCHED",
+          method: "POST",
+          path: "/api/organization/invite",
+          statusCode: 200,
+          status: "SUCCESS",
+          details: {
+            inviteeEmail: data.email,
+            role: data.role,
+            inviteId: data.id,
+          },
+        }).catch(() => {});
       },
     }),
     admin({

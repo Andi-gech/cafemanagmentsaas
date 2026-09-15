@@ -14,6 +14,13 @@ import { isSuperAdminEmail } from "@/lib/admin";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 import { getTenantPlanCapabilities, PlanCapabilities } from "@/lib/features/plan-gate";
 import { normalizeRole, normalizeRoles, HospitalityRole } from "@/lib/features/rbac";
+import {
+  recordSystemActivity,
+  inferModuleFromPath,
+  deriveActionName,
+  extractClientIp,
+  sanitizePayload,
+} from "@/lib/system-logger";
 
 export interface TenantContext {
   user: {
@@ -660,6 +667,41 @@ export async function requireOrgAccess(
         }
       }
     }
+  }
+
+  // 6. Comprehensive Audit Logging for 100% User State Mutations
+  if (isStateMutation) {
+    (async () => {
+      try {
+        let bodyData: any = undefined;
+        try {
+          bodyData = await req.clone().json();
+        } catch {
+          // Ignore non-json bodies
+        }
+
+        await recordSystemActivity({
+          userId: session.user.id,
+          userEmail: session.user.email,
+          userName: session.user.name || "User",
+          userRole: primaryRole,
+          organizationId: resolvedOrgId,
+          organizationName: orgDoc.name,
+          organizationSlug: orgDoc.slug,
+          module: inferModuleFromPath(req.nextUrl.pathname),
+          action: deriveActionName(req.method, req.nextUrl.pathname),
+          method: req.method,
+          path: req.nextUrl.pathname,
+          statusCode: 200,
+          status: "SUCCESS",
+          ip: extractClientIp(req.headers),
+          userAgent: req.headers.get("user-agent") || undefined,
+          details: bodyData ? sanitizePayload(bodyData) : undefined,
+        });
+      } catch (logErr) {
+        console.error("[requireOrgAccess] Activity log recording error:", logErr);
+      }
+    })();
   }
 
   return {

@@ -113,6 +113,14 @@ async function initIndexes() {
     await applyIndex("chapa_transactions", { txRef: 1 }, { unique: true, name: "unique_chapa_tx_ref" });
     await applyIndex("chapa_transactions", { organizationId: 1, createdAt: -1 }, { name: "idx_chapa_org_date" });
 
+    console.log("\n1️⃣3️⃣ Applying System & User Activity Logs Indexes...");
+    await applyIndex("system_activity_logs", { timestamp: -1 }, { name: "idx_syslog_timestamp" });
+    await applyIndex("system_activity_logs", { userId: 1, timestamp: -1 }, { name: "idx_syslog_user_time" });
+    await applyIndex("system_activity_logs", { organizationId: 1, timestamp: -1 }, { name: "idx_syslog_org_time" });
+    await applyIndex("system_activity_logs", { module: 1, timestamp: -1 }, { name: "idx_syslog_module_time" });
+    await applyIndex("system_activity_logs", { status: 1, timestamp: -1 }, { name: "idx_syslog_status_time" });
+    await applyIndex("system_activity_logs", { action: 1 }, { name: "idx_syslog_action" });
+
     console.log("\n✨ Database indexing completed successfully! All critical paths are now indexed.");
   } catch (err) {
     console.error("Fatal error creating indexes:", err);

@@ -14,6 +14,7 @@ import {
   Megaphone,
   Activity,
   FileText,
+  Terminal,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -26,8 +27,9 @@ const adminNavItems = [
 ];
 
 const platformNavItems = [
-  { label: "Broadcasts & Alerts", href: "/admin/broadcasts", icon: Megaphone },
+  { label: "System Activity Logs", href: "/admin/system-logs", icon: Terminal },
   { label: "Audit Trail", href: "/admin/audit-logs", icon: FileText },
+  { label: "Broadcasts & Alerts", href: "/admin/broadcasts", icon: Megaphone },
   { label: "System Diagnostics", href: "/admin/system", icon: Activity },
 ];
 

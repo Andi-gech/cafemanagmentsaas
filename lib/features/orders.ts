@@ -2,6 +2,7 @@ import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { randomUUID } from "crypto";
 import { KitchenStation } from "./menu";
+import { recordSystemActivity } from "@/lib/system-logger";
 
 export type OrderStatus = "ACTIVE" | "PAID" | "CANCELLED";
 export type OrderItemStatus = "SENT" | "COOKING" | "READY" | "SERVED";
@@ -332,6 +333,28 @@ export async function createOrUpdateOrder(data: {
       },
     }
   );
+
+  recordSystemActivity({
+    userId: data.serverName || "staff",
+    userEmail: "pos@cafe.local",
+    userName: data.serverName || "POS Staff",
+    userRole: "server",
+    organizationId: data.organizationId,
+    module: "ORDERS",
+    action: "ORDER_CREATED",
+    method: "POST",
+    path: "/api/orders",
+    statusCode: 201,
+    status: "SUCCESS",
+    details: {
+      orderId: id,
+      orderNumber: doc.orderNumber,
+      tableName: data.tableName,
+      tableNumber: data.tableNumber,
+      itemsCount: formattedNewItems.length,
+      totalETB: total,
+    },
+  }).catch(() => {});
 
   return doc;
 }

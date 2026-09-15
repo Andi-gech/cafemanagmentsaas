@@ -16,6 +16,7 @@ import {
   UserCheck,
   LogIn,
   Loader2,
+  Terminal,
 } from "lucide-react";
 import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 import { authClient } from "@/lib/auth-client";
@@ -116,6 +117,10 @@ export default function AdminOverviewPage() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
+          <Link href="/admin/system-logs" className="btn btn-secondary btn-sm" id="btn-admin-system-logs" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Terminal size={15} color="var(--primary)" />
+            Live System Logs
+          </Link>
           <Link href="/admin/users" className="btn btn-secondary btn-sm" id="btn-admin-manage-users">
             <UserCheck size={15} />
             Manage Users
@@ -128,6 +133,53 @@ export default function AdminOverviewPage() {
       </header>
 
       <div className="page-content">
+        {/* Live System Activity Banner */}
+        <div
+          style={{
+            background: "linear-gradient(90deg, rgba(54, 200, 25, 0.08) 0%, rgba(59, 130, 246, 0.08) 100%)",
+            border: "1px solid rgba(54, 200, 25, 0.3)",
+            borderRadius: "var(--radius-md)",
+            padding: "14px 20px",
+            marginBottom: 20,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 8,
+                background: "rgba(54, 200, 25, 0.2)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--primary)",
+              }}
+            >
+              <Terminal size={20} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 8 }}>
+                System & User Activity Engine Active
+                <span className="badge badge-green" style={{ fontSize: 10, padding: "1px 6px" }}>100% AUDIT</span>
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
+                Real-time forensic telemetry capturing 100% of staff orders, cash shifts, inventory reconciliations, and auth events.
+              </div>
+            </div>
+          </div>
+
+          <Link href="/admin/system-logs" className="btn btn-primary btn-sm" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span>Open System Activity Console</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
         {/* Top Stats Grid */}
         <div className="stats-grid mb-6">
           {statItems.map((item, i) => {

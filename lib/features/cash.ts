@@ -7,6 +7,7 @@ import {
   toEthiopianTime,
 } from "@/lib/time";
 import { computeItemCost } from "@/lib/features/menu";
+import { recordSystemActivity } from "@/lib/system-logger";
 
 /** Get current date string (YYYY-MM-DD) in East Africa Time (UTC+3), independent of server timezone */
 function getEATDateStr(now: Date = new Date()): string {
@@ -140,6 +141,28 @@ export async function createPettyCashOutflow(data: {
   };
 
   await db.collection("petty_cash_outflows").insertOne(doc);
+
+  recordSystemActivity({
+    userId: data.recordedBy || "staff",
+    userEmail: "cashier@cafe.local",
+    userName: data.recordedBy || "Cashier",
+    userRole: "cashier",
+    organizationId: data.organizationId,
+    module: "CASH_FLOW",
+    action: "PETTY_CASH_OUTFLOW",
+    method: "POST",
+    path: "/api/cash/outflows",
+    statusCode: 201,
+    status: "SUCCESS",
+    details: {
+      outflowId: id,
+      amountETB: doc.amountETB,
+      category: doc.category,
+      nature: doc.nature,
+      notes: doc.notes,
+    },
+  }).catch(() => {});
+
   return doc;
 }
 
@@ -1056,6 +1079,28 @@ export async function recordVoidAudit(data: {
   };
 
   await db.collection("void_audit_logs").insertOne(doc);
+
+  recordSystemActivity({
+    userId: data.staffName || "manager",
+    userEmail: "manager@cafe.local",
+    userName: data.staffName || "Manager",
+    userRole: "manager",
+    organizationId: data.organizationId,
+    module: "CASH_FLOW",
+    action: "ORDER_VOIDED",
+    method: "POST",
+    path: "/api/cash/void-log",
+    statusCode: 201,
+    status: "WARNING",
+    details: {
+      orderNumber: data.orderNumber,
+      tableNumber: data.tableNumber,
+      itemSummary: data.itemSummary,
+      amountETB: data.amountETB,
+      reason: data.reason,
+    },
+  }).catch(() => {});
+
   return doc;
 }
 
