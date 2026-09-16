@@ -23,11 +23,20 @@ export async function createEvent(input: CreateEventInput): Promise<EventItem> {
   const col = db.collection<EventItem>("events");
 
   const id = randomUUID();
-  let baseSlug = slugifyTitle(input.title) || "cafe-event";
 
-  // Ensure slug uniqueness
+  // Create clean hotel-branded slug: e.g. "skylight-hotel-ethio-jazz-night"
+  const orgPrefix = slugifyTitle(input.organizationSlug || "");
+  const titleSlug = slugifyTitle(input.title) || "event";
+
+  let baseSlug = orgPrefix && !titleSlug.startsWith(orgPrefix)
+    ? `${orgPrefix}-${titleSlug}`
+    : titleSlug;
+
+  if (!baseSlug) baseSlug = "cafe-event";
+
+  // Ensure slug uniqueness (in case the same hotel creates two events with the same name)
   let finalSlug = baseSlug;
-  let counter = 1;
+  let counter = 2;
   while (await col.findOne({ slug: finalSlug })) {
     finalSlug = `${baseSlug}-${counter++}`;
   }
