@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/i18n";
-import { Globe, Lock, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Globe, Lock, CheckCircle2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
 
 function ResetPasswordForm() {
@@ -16,6 +16,8 @@ function ResetPasswordForm() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -158,15 +160,25 @@ function ResetPasswordForm() {
             />
             <input
               id="new-password"
-              type="password"
+              type={showNewPassword ? "text" : "password"}
               className="form-input"
               placeholder="••••••••"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              style={{ paddingLeft: 36 }}
+              style={{ paddingLeft: 36, paddingRight: 40 }}
               required
               minLength={8}
             />
+            <button
+              type="button"
+              id="btn-toggle-new-password"
+              className="password-toggle-btn"
+              onClick={() => setShowNewPassword((prev) => !prev)}
+              aria-label={showNewPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+              title={showNewPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+            >
+              {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
           <span className="form-hint">{locale === "am" ? "ቢያንስ 8 ፊደላት" : "Minimum 8 characters"}</span>
         </div>
@@ -188,15 +200,25 @@ function ResetPasswordForm() {
             />
             <input
               id="confirm-password"
-              type="password"
+              type={showConfirmPassword ? "text" : "password"}
               className="form-input"
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              style={{ paddingLeft: 36 }}
+              style={{ paddingLeft: 36, paddingRight: 40 }}
               required
               minLength={8}
             />
+            <button
+              type="button"
+              id="btn-toggle-confirm-password"
+              className="password-toggle-btn"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              aria-label={showConfirmPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+              title={showConfirmPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+            >
+              {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
         </div>
 

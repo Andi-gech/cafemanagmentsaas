@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { useTenant } from "@/components/tenant-provider";
-import { Save, AlertTriangle, Key, User, Bell, Trash2, ShieldCheck, CheckCircle2, Lock, Clock, Sun, Moon, Monitor, Palette, Globe, Cpu, Receipt, QrCode, Volume2, Send, Laptop, Check } from "lucide-react";
+import { Save, AlertTriangle, Key, User, Bell, Trash2, ShieldCheck, CheckCircle2, Lock, Clock, Sun, Moon, Monitor, Palette, Globe, Cpu, Receipt, QrCode, Volume2, Send, Laptop, Check, Eye, EyeOff } from "lucide-react";
 import { formatOperatingTimeInEthiopian } from "@/lib/time";
 import { FiscalSettings, FiscalCounters, FiscalMode, FiscalPrinterProtocol } from "@/lib/features/fiscal";
 import { isWebSerialSupported, requestSerialPort, testPrinterConnection } from "@/lib/hardware/fiscal-printer";
@@ -51,6 +51,9 @@ function SettingsPageContent() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState("");
   const [pwSaved, setPwSaved] = useState(false);
@@ -1228,15 +1231,28 @@ function SettingsPageContent() {
                       <label className="form-label" htmlFor="current-password">
                         {locale === "am" ? "የአሁኑ የይለፍ ቃል" : "Current password"}
                       </label>
-                      <input
-                        id="current-password"
-                        type="password"
-                        className="form-input"
-                        value={currentPassword}
-                        onChange={(e) => setCurrentPassword(e.target.value)}
-                        placeholder={locale === "am" ? "የአሁኑን የይለፍ ቃል ያስገቡ" : "Your current password"}
-                        required
-                      />
+                      <div style={{ position: "relative" }}>
+                        <input
+                          id="current-password"
+                          type={showCurrentPassword ? "text" : "password"}
+                          className="form-input"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder={locale === "am" ? "የአሁኑን የይለፍ ቃል ያስገቡ" : "Your current password"}
+                          style={{ paddingRight: 40 }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          id="btn-toggle-current-password"
+                          className="password-toggle-btn"
+                          onClick={() => setShowCurrentPassword((prev) => !prev)}
+                          aria-label={showCurrentPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                          title={showCurrentPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                        >
+                          {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div style={{ padding: 12, background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", fontSize: 13, color: "var(--text-secondary)" }}>
@@ -1252,30 +1268,56 @@ function SettingsPageContent() {
                     <label className="form-label" htmlFor="new-password">
                       {locale === "am" ? "አዲስ የይለፍ ቃል" : "New password"}
                     </label>
-                    <input
-                      id="new-password"
-                      type="password"
-                      className="form-input"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder={locale === "am" ? "ቢያንስ 8 ፊደላት" : "At least 8 characters"}
-                      required
-                      minLength={8}
-                    />
+                    <div style={{ position: "relative" }}>
+                      <input
+                        id="new-password"
+                        type={showNewPassword ? "text" : "password"}
+                        className="form-input"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder={locale === "am" ? "ቢያንስ 8 ፊደላት" : "At least 8 characters"}
+                        style={{ paddingRight: 40 }}
+                        required
+                        minLength={8}
+                      />
+                      <button
+                        type="button"
+                        id="btn-toggle-settings-new-password"
+                        className="password-toggle-btn"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={showNewPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                        title={showNewPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                      >
+                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="confirm-password">
                       {locale === "am" ? "አዲሱን የይለፍ ቃል አረጋግጥ" : "Confirm new password"}
                     </label>
-                    <input
-                      id="confirm-password"
-                      type="password"
-                      className="form-input"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder={locale === "am" ? "አዲሱን የይለፍ ቃል ይድገሙ" : "Repeat new password"}
-                      required
-                    />
+                    <div style={{ position: "relative" }}>
+                      <input
+                        id="confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        className="form-input"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder={locale === "am" ? "አዲሱን የይለፍ ቃል ይድገሙ" : "Repeat new password"}
+                        style={{ paddingRight: 40 }}
+                        required
+                      />
+                      <button
+                        type="button"
+                        id="btn-toggle-settings-confirm-password"
+                        className="password-toggle-btn"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={showConfirmPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                        title={showConfirmPassword ? (locale === "am" ? "የይለፍ ቃል ደብቅ" : "Hide password") : (locale === "am" ? "የይለፍ ቃል አሳይ" : "Show password")}
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div className="card-footer">

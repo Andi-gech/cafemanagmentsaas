@@ -16,6 +16,8 @@ import {
   Lock,
   User,
   LogIn,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
 
@@ -44,6 +46,7 @@ export default function InviteAcceptancePage({
   const [authMode, setAuthMode] = useState<"create" | "signin">("create");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
 
@@ -383,14 +386,24 @@ export default function InviteAcceptancePage({
                   <Lock size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
                     id="invite-password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     className="form-input"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    style={{ paddingLeft: 36 }}
+                    style={{ paddingLeft: 36, paddingRight: 40 }}
                     required
                   />
+                  <button
+                    type="button"
+                    id="btn-toggle-invite-password"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
               </div>
 
