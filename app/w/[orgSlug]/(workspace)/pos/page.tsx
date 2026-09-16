@@ -35,6 +35,7 @@ import {
   FileText,
   ShieldCheck,
   Cpu,
+  Gift,
 } from "lucide-react";
 import { MenuItem } from "@/lib/features/menu";
 import { RestaurantTable } from "@/lib/features/tables";
@@ -160,6 +161,77 @@ export default function PosRegisterPage() {
   const [fiscalCounters, setFiscalCounters] = useState<FiscalCounters | null>(null);
   const [activeFiscalReceipt, setActiveFiscalReceipt] = useState<FiscalReceipt | null>(null);
   const [showFiscalModal, setShowFiscalModal] = useState(false);
+
+  // Lucky Spin POS Integration
+  const [settledSpinCode, setSettledSpinCode] = useState<string | null>(null);
+  const [showLuckySpinPosModal, setShowLuckySpinPosModal] = useState(false);
+  const [manualSpinAmount, setManualSpinAmount] = useState("");
+  const [manualSpinLoading, setManualSpinLoading] = useState(false);
+  const [manualSpinResult, setManualSpinResult] = useState<string | null>(null);
+  const [posClaimCodeInput, setPosClaimCodeInput] = useState("");
+  const [posClaimLoading, setPosClaimLoading] = useState(false);
+  const [posClaimResult, setPosClaimResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  const handleIssueLuckySpin = async (amount: number, orderId?: string, tableNumber?: string) => {
+    if (!orgId || amount < 1500) return;
+    try {
+      const res = await fetch("/api/organization/lucky-spin/codes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-organization-id": orgId,
+        },
+        body: JSON.stringify({
+          organizationId: orgId,
+          billAmountETB: amount,
+          orderId,
+          tableNumber,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.spinCode) {
+          setSettledSpinCode(data.spinCode.code);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to auto-issue Lucky Spin code:", err);
+    }
+  };
+
+  const handlePosRedeemClaim = async () => {
+    const clean = posClaimCodeInput.trim().toUpperCase();
+    if (!clean || !orgId) return;
+    try {
+      setPosClaimLoading(true);
+      setPosClaimResult(null);
+      const res = await fetch("/api/organization/lucky-spin/codes", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-organization-id": orgId,
+        },
+        body: JSON.stringify({
+          organizationId: orgId,
+          claimCode: clean,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to redeem voucher");
+      setPosClaimResult({
+        success: true,
+        message: `Redeemed: ${data.claim.prizeTitle}! Please serve the guest.`,
+      });
+      setPosClaimCodeInput("");
+    } catch (err: any) {
+      setPosClaimResult({
+        success: false,
+        message: err.message || "Failed to redeem voucher.",
+      });
+    } finally {
+      setPosClaimLoading(false);
+    }
+  };
 
   const calculatedDenominationTotal = useMemo(() => {
     const c200 = (parseInt(denominations.n200) || 0) * 200;
@@ -544,6 +616,12 @@ export default function PosRegisterPage() {
         console.error("Fiscal receipt issuance failed:", fErr);
       }
 
+      // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
+      const billTotal = Number(finalTotal) || Number(order.totalETB) || 0;
+      if (billTotal >= 1500) {
+        handleIssueLuckySpin(billTotal, order.id, selectedTable?.number ? String(selectedTable.number) : undefined);
+      }
+
       setMessage({
         text: isRoom
           ? (paymentMethod === "ROOM_CHARGE"
@@ -643,6 +721,11 @@ export default function PosRegisterPage() {
         }
       } catch (fErr) {
         console.error("Quick fiscal receipt issuance failed:", fErr);
+      }
+
+      // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
+      if (totals.total >= 1500) {
+        handleIssueLuckySpin(totals.total, order.id, selectedTable?.number ? String(selectedTable.number) : undefined);
       }
 
       const change = tenderedAmount && tenderedAmount > totals.total ? (tenderedAmount - totals.total).toFixed(2) : "0.00";
@@ -882,6 +965,24 @@ export default function PosRegisterPage() {
                 >
                   <Receipt size={14} style={{ color: "var(--accent)" }} />
                   <span>{t("shiftZReport")} (#{activeShift.shiftNumber})</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowLuckySpinPosModal(true)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 12,
+                    background: "rgba(245, 158, 11, 0.12)",
+                    border: "1px solid rgba(251, 191, 36, 0.3)",
+                    color: "#fbbf24",
+                  }}
+                  title="Lucky Spin Code Generator & Voucher Redemption"
+                >
+                  <Gift size={14} />
+                  <span>Lucky Spin</span>
                 </button>
               </>
             )}
@@ -2984,6 +3085,187 @@ export default function PosRegisterPage() {
               setActiveFiscalReceipt(null);
             }}
           />
+        )}
+
+        {/* Lucky Spin Waiter & Cashier Modal */}
+        {showLuckySpinPosModal && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 9999,
+              background: "rgba(0, 0, 0, 0.75)",
+              backdropFilter: "blur(6px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 16,
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 440,
+                background: "#0f172a",
+                border: "1px solid rgba(251, 191, 36, 0.3)",
+                borderRadius: 20,
+                padding: "22px",
+                color: "#ffffff",
+                boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Gift size={20} style={{ color: "#fbbf24" }} />
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Lucky Spin Till Desk</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLuckySpinPosModal(false)}
+                  style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Section 1: Redeem Customer Voucher */}
+              <div style={{ background: "rgba(255, 255, 255, 0.04)", padding: "14px", borderRadius: 12, marginBottom: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#34d399", marginBottom: 6 }}>
+                  Verify & Redeem Prize Claim Voucher
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    value={posClaimCodeInput}
+                    onChange={(e) => setPosClaimCodeInput(e.target.value.toUpperCase())}
+                    placeholder="PRIZE-XXXXX"
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      background: "rgba(0, 0, 0, 0.4)",
+                      border: "1px solid rgba(52, 211, 153, 0.4)",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 800,
+                      letterSpacing: "0.05em",
+                      textAlign: "center",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePosRedeemClaim}
+                    disabled={posClaimLoading || !posClaimCodeInput.trim()}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      background: "#10b981",
+                      border: "none",
+                      color: "#ffffff",
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {posClaimLoading ? "..." : "Redeem"}
+                  </button>
+                </div>
+                {posClaimResult && (
+                  <div
+                    style={{
+                      marginTop: 8,
+                      fontSize: 11.5,
+                      color: posClaimResult.success ? "#34d399" : "#fca5a5",
+                    }}
+                  >
+                    {posClaimResult.message}
+                  </div>
+                )}
+              </div>
+
+              {/* Section 2: Manual Spin Code Generator */}
+              <div style={{ background: "rgba(255, 255, 255, 0.04)", padding: "14px", borderRadius: 12 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#fbbf24", marginBottom: 6 }}>
+                  Issue Spin Code for Bill ≥ 1,500 ETB
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="number"
+                    value={manualSpinAmount}
+                    onChange={(e) => setManualSpinAmount(e.target.value)}
+                    placeholder="Bill Amount (ETB)"
+                    min={1500}
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      background: "rgba(0, 0, 0, 0.4)",
+                      border: "1px solid rgba(251, 191, 36, 0.4)",
+                      color: "#ffffff",
+                      fontSize: 13,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const amt = Number(manualSpinAmount);
+                      if (amt < 1500) {
+                        alert("Bill must be at least 1,500 ETB to qualify!");
+                        return;
+                      }
+                      setManualSpinLoading(true);
+                      try {
+                        const res = await fetch("/api/organization/lucky-spin/codes", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json", "x-organization-id": orgId },
+                          body: JSON.stringify({ organizationId: orgId, billAmountETB: amt }),
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                          setManualSpinResult(data.spinCode.code);
+                        } else {
+                          alert(data.error || "Failed to generate spin code");
+                        }
+                      } finally {
+                        setManualSpinLoading(false);
+                      }
+                    }}
+                    disabled={manualSpinLoading}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      background: "#f59e0b",
+                      border: "none",
+                      color: "#ffffff",
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {manualSpinLoading ? "..." : "Generate Code"}
+                  </button>
+                </div>
+                {manualSpinResult && (
+                  <div
+                    style={{
+                      marginTop: 10,
+                      padding: "10px",
+                      borderRadius: 8,
+                      background: "rgba(245, 158, 11, 0.15)",
+                      border: "1px dashed #fbbf24",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: "#fbbf24", fontWeight: 700 }}>HAND THIS CODE TO CUSTOMER:</div>
+                    <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: "0.1em", color: "#ffffff", margin: "4px 0" }}>
+                      {manualSpinResult}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#94a3b8" }}>Customer spins on table QR menu to win!</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </>

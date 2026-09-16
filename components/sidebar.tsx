@@ -19,6 +19,7 @@ import {
   Receipt,
   Lock,
   Calendar,
+  Gift,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
@@ -73,6 +74,7 @@ const hospitalityNavItems: HospitalityNavItem[] = [
   // Management & Reporting
   { label: "shiftZReports",       subpath: "/z-reports",    icon: Receipt,          roles: ["owner", "manager"] },
   { label: "eventsRsvp",          subpath: "/events",       icon: Calendar,         roles: ["owner", "manager"] },
+  { label: "luckySpinRewards",    subpath: "/lucky-spin",   icon: Gift,             roles: ["owner", "manager", "cashier"] },
   { label: "visualAnalytics",     subpath: "/analytics",    icon: BarChart3,        roles: ["owner", "manager"] },
   { label: "inventoryAndClosing", subpath: "/inventory",    icon: Package,          roles: ["owner", "manager"] },
   { label: "staffHotelSettings",  subpath: "/organization", icon: Users,            roles: ["owner"] },

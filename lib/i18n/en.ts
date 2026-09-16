@@ -652,6 +652,7 @@ const en = {
   // ── Owner Z-Report Cockpit ─────────────────────────────────
   shiftZReports: "Shift Z-Reports",
   eventsRsvp: "Events & RSVPs",
+  luckySpinRewards: "Lucky Spin & Prizes",
   zReportsAuditTitle: "Shift Z-Reports & Cash Closeout Audit",
   zReportsSubtitle: "Audit all cashier shifts, drawer balances, sales, costs, and net profits in one place.",
   filterByDate: "Filter by Date",

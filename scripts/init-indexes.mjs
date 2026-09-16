@@ -127,6 +127,12 @@ async function initIndexes() {
     await applyIndex("event_rsvps", { eventId: 1, createdAt: -1 }, { name: "idx_rsvps_event_created" });
     await applyIndex("event_rsvps", { confirmationCode: 1 }, { unique: true, sparse: true, name: "unique_rsvp_confirmation" });
 
+    console.log("\n1️⃣5️⃣ Applying Lucky Spin & Gamification Indexes...");
+    await applyIndex("lucky_spin_codes", { organizationId: 1, createdAt: -1 }, { name: "idx_spin_codes_org_date" });
+    await applyIndex("lucky_spin_codes", { code: 1 }, { unique: true, sparse: true, name: "unique_spin_code" });
+    await applyIndex("lucky_spin_claims", { organizationId: 1, createdAt: -1 }, { name: "idx_spin_claims_org_date" });
+    await applyIndex("lucky_spin_claims", { claimCode: 1 }, { unique: true, sparse: true, name: "unique_spin_claim_code" });
+
     console.log("\n✨ Database indexing completed successfully! All critical paths are now indexed.");
   } catch (err) {
     console.error("Fatal error creating indexes:", err);

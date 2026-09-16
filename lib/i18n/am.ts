@@ -654,6 +654,7 @@ const am: Record<TranslationKey, string> = {
   // ── Owner Z-Report Cockpit ─────────────────────────────────
   shiftZReports: "የፈረቃ Z-ሪፖርቶች",
   eventsRsvp: "ልዩ ዝግጅቶች እና RSVP",
+  luckySpinRewards: "የዕድል ስፒን እና ስጦታዎች",
   zReportsAuditTitle: "የፈረቃ Z-ሪፖርቶች እና የካዝና ሂሳብ ቁጥጥር",
   zReportsSubtitle: "ሁሉንም የካሸር ፈረቃዎች፣ የካዝና ሂሳብ፣ ሽያጭ፣ ወጪ እና የተጣራ ትርፍ በአንድ ገጽ ይመልከቱ።",
   filterByDate: "በቀን ይምረጡ",

@@ -26,8 +26,10 @@ import {
   BedDouble,
   Star,
   Sparkles,
+  Gift,
 } from "lucide-react";
 import CustomerReviewsModal, { ReviewStats } from "./reviews-modal";
+import LuckySpinModal from "@/components/lucky-spin-modal";
 import { CustomerMenuSkeleton } from "@/components/skeletons";
 import ThemeToggle from "@/components/theme-toggle";
 import { useTheme } from "@/components/theme-provider";
@@ -180,6 +182,27 @@ export default function PublicMenuClient({
       }
     }
     if (slug) loadReviewStats();
+  }, [slug]);
+
+  // Lucky Spin & Win State
+  const [showLuckySpinModal, setShowLuckySpinModal] = useState(false);
+  const [luckySpinEnabled, setLuckySpinEnabled] = useState(true);
+  const [luckySpinMinSpend, setLuckySpinMinSpend] = useState(1500);
+
+  useEffect(() => {
+    async function checkLuckySpin() {
+      try {
+        const res = await fetch(`/api/public/${slug}/lucky-spin`);
+        if (res.ok) {
+          const data = await res.json();
+          setLuckySpinEnabled(Boolean(data.enabled));
+          if (data.minSpendETB) setLuckySpinMinSpend(data.minSpendETB);
+        }
+      } catch (e) {
+        // Silently continue
+      }
+    }
+    if (slug) checkLuckySpin();
   }, [slug]);
 
   // Featured Upcoming Events State
@@ -952,6 +975,30 @@ export default function PublicMenuClient({
               <Sparkles size={12} style={{ color: "#fbbf24" }} />
               <span>{language === "AM" ? "አስተያየት ይስጡ" : "Rate Visit"}</span>
             </button>
+
+            {luckySpinEnabled && (
+              <button
+                type="button"
+                onClick={() => setShowLuckySpinModal(true)}
+                style={{
+                  background: "linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.15) 100%)",
+                  border: "1px solid rgba(251, 191, 36, 0.4)",
+                  borderRadius: "20px",
+                  padding: "5px 12px",
+                  color: "#fef3c7",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  boxShadow: "0 2px 10px rgba(245, 158, 11, 0.2)",
+                }}
+              >
+                <Gift size={12} style={{ color: "#fbbf24" }} />
+                <span>{language === "AM" ? "የዕድል ስፒን 🎁" : "Lucky Spin 🎁"}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1025,6 +1072,74 @@ export default function PublicMenuClient({
               <span>{language === "AM" ? "ቦታ ያስይዙ" : "RSVP Now"}</span>
               <ArrowRight size={13} />
             </a>
+          </div>
+        )}
+
+        {/* Lucky Spin & Win Promo Banner (Qualifying bills >= 1,500 ETB) */}
+        {luckySpinEnabled && (
+          <div
+            onClick={() => setShowLuckySpinModal(true)}
+            style={{
+              background: "linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(180, 83, 9, 0.08) 100%)",
+              border: "1px solid rgba(251, 191, 36, 0.35)",
+              borderRadius: "16px",
+              padding: "12px 16px",
+              marginBottom: 14,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              cursor: "pointer",
+              boxShadow: "0 4px 20px rgba(245, 158, 11, 0.12)",
+              transition: "transform 0.15s ease",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 11,
+                  background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 10px rgba(245, 158, 11, 0.4)",
+                  flexShrink: 0,
+                }}
+              >
+                <Gift size={20} style={{ color: "#ffffff" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#fbbf24", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  {language === "AM" ? `ከ ${luckySpinMinSpend} ብር በላይ ላዘዙ` : `Bills Over ${luckySpinMinSpend} ETB`}
+                </div>
+                <div style={{ fontSize: 13.5, fontWeight: 800, color: "#ffffff" }}>
+                  {language === "AM" ? "የዕድል ስፒን ይሽከረከሩ እና በነጻ ያሸንፉ!" : "Spin the Lucky Wheel & Win Free Prizes!"}
+                </div>
+                <div style={{ fontSize: 11, color: "#cbd5e1" }}>
+                  {language === "AM" ? "የአስተናጋጁን ስፒን ኮድ በመጠቀም ይሽከረከሩ" : "Have your waiter's code? Tap to spin now"}
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: "8px 14px",
+                borderRadius: "10px",
+                background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 800,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                flexShrink: 0,
+                boxShadow: "0 2px 10px rgba(245, 158, 11, 0.35)",
+              }}
+            >
+              <span>{language === "AM" ? "አሽከርክር" : "Spin Now"}</span>
+              <Sparkles size={13} />
+            </div>
           </div>
         )}
 
@@ -2727,6 +2842,15 @@ export default function PublicMenuClient({
           onReviewSubmitted={(updatedStats) => {
             setReviewStats(updatedStats);
           }}
+        />
+
+        {/* Lucky Spin & Win Wheel Modal */}
+        <LuckySpinModal
+          isOpen={showLuckySpinModal}
+          onClose={() => setShowLuckySpinModal(false)}
+          orgSlug={slug}
+          restaurantName={restaurant?.name}
+          language={language}
         />
       </main>
     </div>
