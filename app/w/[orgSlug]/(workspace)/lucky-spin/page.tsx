@@ -21,6 +21,8 @@ import {
   Clock,
   ArrowUpRight,
   HelpCircle,
+  Scale,
+  Zap,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -29,6 +31,8 @@ import {
   LuckySpinCode,
   PrizeClaim,
   DEFAULT_LUCKY_PRIZES,
+  autoBalancePrizeWeights,
+  balancePrizesEqually,
 } from "@/lib/features/lucky-spin-types";
 
 export default function ScopedLuckySpinManagerPage() {
@@ -63,6 +67,10 @@ export default function ScopedLuckySpinManagerPage() {
   const [prizeFormInstructionsEn, setPrizeFormInstructionsEn] = useState("");
   const [prizeFormInstructionsAm, setPrizeFormInstructionsAm] = useState("");
 
+  // Auto-Balance Weight Mode (Default: ON)
+  const [autoBalance, setAutoBalance] = useState(true);
+  const [weightsDirty, setWeightsDirty] = useState(false);
+
   // Redemption Desk State
   const [redeemCodeInput, setRedeemCodeInput] = useState("");
   const [redeeming, setRedeeming] = useState(false);
@@ -70,6 +78,36 @@ export default function ScopedLuckySpinManagerPage() {
 
   // Canvas Live Wheel Preview
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Handle adjusting a single prize weight with automatic proportional rebalancing
+  const handleAdjustWeight = (prizeId: string, newWeight: number) => {
+    if (!config) return;
+    if (autoBalance) {
+      const balanced = autoBalancePrizeWeights(config.prizes, prizeId, newWeight);
+      setConfig({ ...config, prizes: balanced });
+    } else {
+      const updated = config.prizes.map((p) =>
+        p.id === prizeId ? { ...p, weight: Math.max(1, Math.round(newWeight)) } : p
+      );
+      setConfig({ ...config, prizes: updated });
+    }
+    setWeightsDirty(true);
+  };
+
+  // Balance all active prizes equally (sum to 100%)
+  const handleBalanceEqually = () => {
+    if (!config) return;
+    const balanced = balancePrizesEqually(config.prizes);
+    setConfig({ ...config, prizes: balanced });
+    setWeightsDirty(true);
+  };
+
+  // Save prize weight changes to server
+  const handleSavePrizes = async () => {
+    if (!config) return;
+    await handleSaveConfig({ prizes: config.prizes });
+    setWeightsDirty(false);
+  };
 
   const fetchData = async () => {
     if (!orgId) return;
@@ -109,8 +147,7 @@ export default function ScopedLuckySpinManagerPage() {
     const size = canvas.width;
     const center = size / 2;
     const radius = center - 8;
-    const numSegments = activePrizes.length;
-    const arc = (2 * Math.PI) / numSegments;
+    const totalWeight = activePrizes.reduce((sum, p) => sum + (p.weight || 1), 0);
 
     ctx.clearRect(0, 0, size, size);
 
@@ -123,10 +160,12 @@ export default function ScopedLuckySpinManagerPage() {
     ctx.strokeStyle = "#fbbf24";
     ctx.stroke();
 
-    for (let i = 0; i < numSegments; i++) {
+    let currentAngle = 0;
+    for (let i = 0; i < activePrizes.length; i++) {
       const prize = activePrizes[i];
-      const startAngle = i * arc;
-      const endAngle = startAngle + arc;
+      const sliceArc = totalWeight > 0 ? ((prize.weight || 1) / totalWeight) * (2 * Math.PI) : (2 * Math.PI) / activePrizes.length;
+      const startAngle = currentAngle;
+      const endAngle = currentAngle + sliceArc;
 
       ctx.beginPath();
       ctx.moveTo(center, center);
@@ -138,16 +177,20 @@ export default function ScopedLuckySpinManagerPage() {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
       ctx.stroke();
 
-      // Label
-      ctx.save();
-      ctx.translate(center, center);
-      ctx.rotate(startAngle + arc / 2);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 10.5px sans-serif";
-      const lbl = prize.title.length > 15 ? prize.title.slice(0, 13) + "…" : prize.title;
-      ctx.fillText(lbl, radius - 14, 3.5);
-      ctx.restore();
+      // Label inside slice
+      if (sliceArc > 0.15) {
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + sliceArc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px sans-serif";
+        const lbl = prize.title.length > 13 ? prize.title.slice(0, 11) + "…" : prize.title;
+        ctx.fillText(`${lbl} (${prize.weight}%)`, radius - 14, 3.5);
+        ctx.restore();
+      }
+
+      currentAngle += sliceArc;
     }
 
     // Center jewel
@@ -219,12 +262,14 @@ export default function ScopedLuckySpinManagerPage() {
     setShowPrizeModal(true);
   };
 
-  // Save Prize (Create or Update)
+  // Save Prize (Create or Update) with auto-balance
   const handleSavePrize = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!config || !orgId) return;
 
-    const updatedPrizes = [...(config.prizes || [])];
+    let updatedPrizes = [...(config.prizes || [])];
+    const targetWeight = Math.max(1, Number(prizeFormWeight));
+
     if (editingPrize) {
       const idx = updatedPrizes.findIndex((p) => p.id === editingPrize.id);
       if (idx >= 0) {
@@ -233,19 +278,23 @@ export default function ScopedLuckySpinManagerPage() {
           title: prizeFormTitle.trim(),
           titleAm: prizeFormTitleAm.trim() || undefined,
           type: prizeFormType,
-          weight: Math.max(1, Number(prizeFormWeight)),
+          weight: targetWeight,
           color: prizeFormColor,
           instructionsEn: prizeFormInstructionsEn.trim(),
           instructionsAm: prizeFormInstructionsAm.trim() || undefined,
         };
+        if (autoBalance) {
+          updatedPrizes = autoBalancePrizeWeights(updatedPrizes, editingPrize.id, targetWeight);
+        }
       }
     } else {
+      const newId = `prize-${Date.now()}`;
       const newPrize: LuckyPrize = {
-        id: `prize-${Date.now()}`,
+        id: newId,
         title: prizeFormTitle.trim(),
         titleAm: prizeFormTitleAm.trim() || undefined,
         type: prizeFormType,
-        weight: Math.max(1, Number(prizeFormWeight)),
+        weight: targetWeight,
         color: prizeFormColor,
         icon: "sparkles",
         active: true,
@@ -253,25 +302,37 @@ export default function ScopedLuckySpinManagerPage() {
         instructionsAm: prizeFormInstructionsAm.trim() || undefined,
       };
       updatedPrizes.push(newPrize);
+      if (autoBalance) {
+        updatedPrizes = autoBalancePrizeWeights(updatedPrizes, newId, targetWeight);
+      }
     }
 
     await handleSaveConfig({ prizes: updatedPrizes });
+    setWeightsDirty(false);
     setShowPrizeModal(false);
   };
 
-  // Toggle Prize Active State
+  // Toggle Prize Active State (with auto-balance)
   const handleTogglePrize = async (prizeId: string) => {
     if (!config) return;
-    const updated = config.prizes.map((p) => (p.id === prizeId ? { ...p, active: !p.active } : p));
+    let updated = config.prizes.map((p) => (p.id === prizeId ? { ...p, active: !p.active } : p));
+    if (autoBalance) {
+      updated = balancePrizesEqually(updated);
+    }
     await handleSaveConfig({ prizes: updated });
+    setWeightsDirty(false);
   };
 
-  // Delete Prize
+  // Delete Prize (with auto-balance)
   const handleDeletePrize = async (prizeId: string) => {
     if (!config) return;
     if (!confirm("Are you sure you want to remove this prize from the wheel?")) return;
-    const updated = config.prizes.filter((p) => p.id !== prizeId);
+    let updated = config.prizes.filter((p) => p.id !== prizeId);
+    if (autoBalance) {
+      updated = balancePrizesEqually(updated);
+    }
     await handleSaveConfig({ prizes: updated });
+    setWeightsDirty(false);
   };
 
   // Redeem Prize Voucher
@@ -365,23 +426,69 @@ export default function ScopedLuckySpinManagerPage() {
           </div>
         </div>
 
-        {/* Quick Stats Chips */}
-        {audit && (
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#fbbf24" }}>{audit.totalCodesIssued}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>Codes Issued</div>
+        {/* Header Actions: Toggle Master Status & Stats */}
+        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => handleSaveConfig({ enabled: !config?.enabled })}
+            disabled={saving}
+            title={config?.enabled ? "Click to pause Lucky Draw" : "Click to activate Lucky Draw"}
+            style={{
+              padding: "8px 16px",
+              borderRadius: "12px",
+              border: config?.enabled
+                ? "1px solid rgba(52, 211, 153, 0.45)"
+                : "1px solid rgba(239, 68, 68, 0.4)",
+              background: config?.enabled
+                ? "linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.12) 100%)"
+                : "linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.1) 100%)",
+              color: config?.enabled ? "#34d399" : "#f87171",
+              fontSize: 13,
+              fontWeight: 800,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              boxShadow: config?.enabled
+                ? "0 0 16px rgba(52, 211, 153, 0.25)"
+                : "none",
+              transition: "all 0.2s ease",
+            }}
+          >
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: "50%",
+                background: config?.enabled ? "#34d399" : "#ef4444",
+                boxShadow: config?.enabled ? "0 0 8px #34d399" : "none",
+              }}
+            />
+            <span>
+              {config?.enabled
+                ? (locale === "am" ? "የዕድል ስፒን፡ ንቁ ነው" : "Lucky Draw: ACTIVE")
+                : (locale === "am" ? "የዕድል ስፒን፡ ጠፍቷል" : "Lucky Draw: PAUSED")}
+            </span>
+          </button>
+
+          {/* Quick Stats Chips */}
+          {audit && (
+            <div style={{ display: "flex", gap: 12 }}>
+              <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#fbbf24" }}>{audit.totalCodesIssued}</div>
+                <div style={{ fontSize: 11, color: "#94a3b8" }}>Codes Issued</div>
+              </div>
+              <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#38bdf8" }}>{audit.totalCodesSpun}</div>
+                <div style={{ fontSize: 11, color: "#94a3b8" }}>Spun by Diners</div>
+              </div>
+              <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#34d399" }}>{audit.totalPrizesClaimed}</div>
+                <div style={{ fontSize: 11, color: "#94a3b8" }}>Prizes Claimed</div>
+              </div>
             </div>
-            <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#38bdf8" }}>{audit.totalCodesSpun}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>Spun by Diners</div>
-            </div>
-            <div style={{ background: "rgba(255, 255, 255, 0.05)", padding: "8px 16px", borderRadius: 12, textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#34d399" }}>{audit.totalPrizesClaimed}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>Prizes Claimed</div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -406,6 +513,87 @@ export default function ScopedLuckySpinManagerPage() {
                 <Sliders size={18} style={{ color: "#fbbf24" }} />
                 <span>Promotion Rules & Minimum Spend Threshold</span>
               </h2>
+
+              {/* Master Enable/Disable Switch Row */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "14px 18px",
+                  borderRadius: 14,
+                  background: config?.enabled
+                    ? "linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(5, 150, 105, 0.05) 100%)"
+                    : "linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(185, 28, 28, 0.04) 100%)",
+                  border: config?.enabled
+                    ? "1px solid rgba(52, 211, 153, 0.35)"
+                    : "1px solid rgba(239, 68, 68, 0.3)",
+                  marginBottom: 18,
+                  gap: 16,
+                }}
+              >
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
+                      {locale === "am" ? "የዕድለኛ እሽክርክሪት ዘመቻን አንቃ / አሰናክል" : "Enable Lucky Draw Campaign"}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        borderRadius: 6,
+                        background: config?.enabled ? "rgba(52, 211, 153, 0.2)" : "rgba(239, 68, 68, 0.2)",
+                        color: config?.enabled ? "#34d399" : "#f87171",
+                      }}
+                    >
+                      {config?.enabled ? "ACTIVE" : "PAUSED"}
+                    </span>
+                  </div>
+                  <p style={{ margin: "4px 0 0", fontSize: 12, color: "#cbd5e1" }}>
+                    {config?.enabled
+                      ? (locale === "am"
+                          ? "ዘመቻው ክፍት ነው። አስተናጋጆች ኮድ መስጠት ይችላሉ፣ እና በQR ሜኑ ላይ ይሽከረከራሉ።"
+                          : "Campaign is active. Waiters issue spin codes upon settling qualifying bills, and the wheel is visible on table QR menus.")
+                      : (locale === "am"
+                          ? "ዘመቻው ቆሟል። ከQR ሜኑ ተደብቋል፤ አስተናጋጆችም አዲስ ኮድ አይሰጡም።"
+                          : "Campaign is paused. The lucky wheel is hidden from customer QR menus and POS code issuance is halted.")}
+                  </p>
+                </div>
+
+                {/* Switch Toggle Button */}
+                <button
+                  type="button"
+                  onClick={() => handleSaveConfig({ enabled: !config?.enabled })}
+                  disabled={saving}
+                  style={{
+                    width: 52,
+                    height: 28,
+                    borderRadius: 14,
+                    background: config?.enabled ? "#10b981" : "#475569",
+                    border: "none",
+                    position: "relative",
+                    cursor: "pointer",
+                    transition: "background 0.2s ease",
+                    flexShrink: 0,
+                  }}
+                  title={config?.enabled ? "Click to pause Lucky Draw" : "Click to activate Lucky Draw"}
+                >
+                  <div
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: "50%",
+                      background: "#ffffff",
+                      position: "absolute",
+                      top: 3,
+                      left: config?.enabled ? 27 : 3,
+                      transition: "left 0.2s ease",
+                      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.3)",
+                    }}
+                  />
+                </button>
+              </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                 <div>
@@ -481,6 +669,7 @@ export default function ScopedLuckySpinManagerPage() {
                   type="button"
                   onClick={() =>
                     handleSaveConfig({
+                      enabled: config?.enabled ?? true,
                       minSpendETB: config?.minSpendETB || 1500,
                       voucherExpiryDays: config?.voucherExpiryDays || 7,
                     })
@@ -511,48 +700,161 @@ export default function ScopedLuckySpinManagerPage() {
                 padding: "20px 24px",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
                 <div>
-                  <h2 style={{ fontSize: 16, fontWeight: 800, color: "#ffffff", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                    <Trophy size={18} style={{ color: "#fbbf24" }} />
-                    <span>Wheel of Fortune Prize Segments</span>
-                  </h2>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <h2 style={{ fontSize: 16, fontWeight: 800, color: "#ffffff", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                      <Trophy size={18} style={{ color: "#fbbf24" }} />
+                      <span>Wheel of Fortune Prize Segments</span>
+                    </h2>
+                    {config?.prizes && (
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          padding: "2px 8px",
+                          borderRadius: 6,
+                          background: config.prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.weight || 0), 0) === 100
+                            ? "rgba(16, 185, 129, 0.2)"
+                            : "rgba(245, 158, 11, 0.2)",
+                          color: config.prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.weight || 0), 0) === 100
+                            ? "#34d399"
+                            : "#fbbf24",
+                        }}
+                      >
+                        Total: {config.prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.weight || 0), 0)}%
+                        {config.prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.weight || 0), 0) === 100 ? " ✅" : " ⚠️"}
+                      </span>
+                    )}
+                  </div>
                   <p style={{ margin: "4px 0 0", fontSize: 12, color: "#94a3b8" }}>
-                    Configure the gifts diners can win. Probabilities are determined by relative weights.
+                    {autoBalance
+                      ? "Auto-balance active: adjusting any prize's probability automatically balances the other active prizes to 100%."
+                      : "Manual weights mode: probabilities reflect each prize's relative share."}
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={openCreatePrize}
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  {/* Auto-Balance Toggle Switch */}
+                  <button
+                    type="button"
+                    onClick={() => setAutoBalance(!autoBalance)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 8,
+                      background: autoBalance ? "rgba(16, 185, 129, 0.18)" : "rgba(255, 255, 255, 0.05)",
+                      border: autoBalance ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid rgba(255, 255, 255, 0.15)",
+                      color: autoBalance ? "#34d399" : "#94a3b8",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                    title="When ON, adjusting one prize weight auto-adjusts other active prizes so total remains 100%"
+                  >
+                    <Scale size={13} />
+                    <span>{autoBalance ? "Auto-Balance: ON (100%)" : "Auto-Balance: OFF"}</span>
+                  </button>
+
+                  {/* Balance Equally Action */}
+                  <button
+                    type="button"
+                    onClick={handleBalanceEqually}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 8,
+                      background: "rgba(56, 189, 248, 0.15)",
+                      border: "1px solid rgba(56, 189, 248, 0.35)",
+                      color: "#38bdf8",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                    title="Divide 100% equally across all active prizes"
+                  >
+                    <Zap size={13} />
+                    <span>Balance Equally</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openCreatePrize}
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 8,
+                      background: "rgba(245, 158, 11, 0.15)",
+                      border: "1px solid rgba(245, 158, 11, 0.4)",
+                      color: "#fbbf24",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>Add Prize</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Dirty Weights Alert Banner */}
+              {weightsDirty && (
+                <div
                   style={{
-                    padding: "8px 14px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "10px 16px",
                     borderRadius: 10,
                     background: "rgba(245, 158, 11, 0.15)",
                     border: "1px solid rgba(245, 158, 11, 0.4)",
-                    color: "#fbbf24",
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
+                    marginBottom: 14,
+                    gap: 12,
                   }}
                 >
-                  <Plus size={14} />
-                  <span>+ Add New Prize</span>
-                </button>
-              </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "#fef3c7" }}>
+                    <Sparkles size={16} style={{ color: "#fbbf24", flexShrink: 0 }} />
+                    <span>Prize weights adjusted! Live preview reflects updated chances. Click to save.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSavePrizes}
+                    disabled={saving}
+                    style={{
+                      padding: "6px 16px",
+                      borderRadius: 8,
+                      background: "#10b981",
+                      border: "none",
+                      color: "#ffffff",
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+                    }}
+                  >
+                    {saving ? "Saving..." : "Save New Weights"}
+                  </button>
+                </div>
+              )}
 
               {/* Prize List Cards */}
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {config?.prizes.map((prize, idx) => {
-                  const totalWeight = config.prizes
-                    .filter((p) => p.active)
-                    .reduce((sum, p) => sum + p.weight, 0);
+                {config?.prizes.map((prize) => {
+                  const activePrizes = config.prizes.filter((p) => p.active);
+                  const totalWeight = activePrizes.reduce((sum, p) => sum + (p.weight || 1), 0);
                   const oddsPercent = prize.active && totalWeight > 0
-                    ? Math.round((prize.weight / totalWeight) * 100)
+                    ? Math.round(((prize.weight || 1) / totalWeight) * 100)
                     : 0;
+                  const otherActiveCount = activePrizes.filter((p) => p.id !== prize.id).length;
+                  const maxSlider = Math.max(1, 100 - otherActiveCount);
 
                   return (
                     <div
@@ -562,103 +864,208 @@ export default function ScopedLuckySpinManagerPage() {
                         border: "1px solid rgba(255, 255, 255, 0.07)",
                         borderRadius: 12,
                         padding: "12px 16px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
                         opacity: prize.active ? 1 : 0.5,
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <div
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: "50%",
-                            background: prize.color,
-                            boxShadow: `0 0 10px ${prize.color}66`,
-                            flexShrink: 0,
-                          }}
-                        />
-                        <div>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: "#ffffff", display: "flex", alignItems: "center", gap: 8 }}>
-                            <span>{prize.title}</span>
-                            {prize.titleAm && (
-                              <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 500 }}>
-                                ({prize.titleAm})
+                      {/* Top Info Row */}
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                          <div
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: "50%",
+                              background: prize.color,
+                              boxShadow: `0 0 10px ${prize.color}66`,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <div>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "#ffffff", display: "flex", alignItems: "center", gap: 8 }}>
+                              <span>{prize.title}</span>
+                              {prize.titleAm && (
+                                <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 500 }}>
+                                  ({prize.titleAm})
+                                </span>
+                              )}
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "1px 6px",
+                                  borderRadius: 4,
+                                  background: "rgba(255, 255, 255, 0.08)",
+                                  color: "#cbd5e1",
+                                }}
+                              >
+                                {prize.type}
                               </span>
-                            )}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: "#64748b" }}>
+                              {prize.instructionsEn}
+                            </div>
                           </div>
-                          <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                            {prize.instructionsEn}
-                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          {/* Toggle Active */}
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePrize(prize.id)}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: 8,
+                              background: prize.active ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.05)",
+                              border: `1px solid ${prize.active ? "rgba(16, 185, 129, 0.4)" : "rgba(255, 255, 255, 0.1)"}`,
+                              color: prize.active ? "#34d399" : "#94a3b8",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {prize.active ? "Active" : "Paused"}
+                          </button>
+
+                          {/* Edit Button */}
+                          <button
+                            type="button"
+                            onClick={() => openEditPrize(prize)}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "#94a3b8",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Edit Prize"
+                          >
+                            <Edit2 size={15} />
+                          </button>
+
+                          {/* Delete Button */}
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePrize(prize.id)}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "#f87171",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Remove Prize"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </div>
 
-                      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                        {/* Odds Badge */}
-                        <span
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 6,
-                            background: "rgba(251, 191, 36, 0.1)",
-                            color: "#fbbf24",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                          }}
-                        >
-                          {oddsPercent}% Chance (Weight: {prize.weight})
-                        </span>
+                      {/* Interactive Weight Slider & Probability Row */}
+                      {prize.active ? (
+                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(255, 255, 255, 0.05)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                          {/* Stepper & Slider */}
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 160, flex: "1 1 180px" }}>
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustWeight(prize.id, Math.max(1, prize.weight - 1))}
+                              style={{
+                                width: 24,
+                                height: 24,
+                                borderRadius: 6,
+                                background: "rgba(255, 255, 255, 0.1)",
+                                border: "none",
+                                color: "#ffffff",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 800,
+                                fontSize: 13,
+                              }}
+                              title="Decrease probability by 1%"
+                            >
+                              -
+                            </button>
+                            <input
+                              type="range"
+                              min={1}
+                              max={maxSlider}
+                              value={prize.weight}
+                              onChange={(e) => handleAdjustWeight(prize.id, Number(e.target.value))}
+                              style={{
+                                flex: 1,
+                                accentColor: prize.color || "#f59e0b",
+                                cursor: "pointer",
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustWeight(prize.id, Math.min(maxSlider, prize.weight + 1))}
+                              style={{
+                                width: 24,
+                                height: 24,
+                                borderRadius: 6,
+                                background: "rgba(255, 255, 255, 0.1)",
+                                border: "none",
+                                color: "#ffffff",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 800,
+                                fontSize: 13,
+                              }}
+                              title="Increase probability by 1%"
+                            >
+                              +
+                            </button>
+                          </div>
 
-                        {/* Toggle Active */}
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePrize(prize.id)}
-                          style={{
-                            padding: "4px 10px",
-                            borderRadius: 8,
-                            background: prize.active ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.05)",
-                            border: `1px solid ${prize.active ? "rgba(16, 185, 129, 0.4)" : "rgba(255, 255, 255, 0.1)"}`,
-                            color: prize.active ? "#34d399" : "#94a3b8",
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {prize.active ? "Active" : "Paused"}
-                        </button>
+                          {/* Probability Badge */}
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <span
+                              style={{
+                                padding: "4px 10px",
+                                borderRadius: 8,
+                                background: "rgba(251, 191, 36, 0.12)",
+                                border: "1px solid rgba(251, 191, 36, 0.25)",
+                                color: "#fbbf24",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>{oddsPercent}%</span>
+                              <span style={{ fontSize: 10, color: "#94a3b8", fontWeight: 500 }}>odds</span>
+                            </span>
 
-                        {/* Edit Button */}
-                        <button
-                          type="button"
-                          onClick={() => openEditPrize(prize)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            color: "#94a3b8",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                          title="Edit Prize"
-                        >
-                          <Edit2 size={15} />
-                        </button>
+                            {autoBalance && (
+                              <span style={{ fontSize: 11, color: "#64748b" }}>
+                                (auto-balances other {otherActiveCount} active prizes)
+                              </span>
+                            )}
+                          </div>
 
-                        {/* Delete Button */}
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePrize(prize.id)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            color: "#f87171",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                          title="Remove Prize"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
+                          {/* Proportional visual bar */}
+                          <div style={{ flex: "1 1 100px", height: 6, borderRadius: 3, background: "rgba(255, 255, 255, 0.08)", overflow: "hidden" }}>
+                            <div
+                              style={{
+                                width: `${oddsPercent}%`,
+                                height: "100%",
+                                background: prize.color || "#f59e0b",
+                                borderRadius: 3,
+                                transition: "width 0.15s ease",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ marginTop: 8, fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
+                          Prize is paused. It does not appear on the wheel or consume probability weight.
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -865,12 +1272,12 @@ export default function ScopedLuckySpinManagerPage() {
 
                 <div>
                   <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                    Probability Weight (1-100)
+                    Probability Weight (% of 100)
                   </label>
                   <input
                     type="number"
                     min={1}
-                    max={100}
+                    max={95}
                     value={prizeFormWeight}
                     onChange={(e) => setPrizeFormWeight(Number(e.target.value))}
                     style={{
@@ -884,6 +1291,11 @@ export default function ScopedLuckySpinManagerPage() {
                       boxSizing: "border-box",
                     }}
                   />
+                  {autoBalance && (
+                    <span style={{ fontSize: 11, color: "#34d399", marginTop: 4, display: "block" }}>
+                      ⚖️ Auto-Balance is ON: changing to {prizeFormWeight}% will automatically adjust other active prizes to share remaining {Math.max(1, 100 - prizeFormWeight)}%.
+                    </span>
+                  )}
                 </div>
               </div>
 

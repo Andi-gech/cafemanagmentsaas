@@ -92,6 +92,9 @@ export async function issueSpinCode(params: {
 }): Promise<LuckySpinCode> {
   const db = await getDb();
   const config = await getLuckySpinConfig(params.organizationId);
+  if (!config.enabled) {
+    throw new Error("Lucky Spin is currently disabled by the manager.");
+  }
 
   const col = db.collection<LuckySpinCode>("lucky_spin_codes");
 

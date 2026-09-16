@@ -186,7 +186,7 @@ export default function PublicMenuClient({
 
   // Lucky Spin & Win State
   const [showLuckySpinModal, setShowLuckySpinModal] = useState(false);
-  const [luckySpinEnabled, setLuckySpinEnabled] = useState(true);
+  const [luckySpinEnabled, setLuckySpinEnabled] = useState(false);
   const [luckySpinMinSpend, setLuckySpinMinSpend] = useState(1500);
 
   useEffect(() => {

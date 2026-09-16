@@ -171,9 +171,11 @@ export default function PosRegisterPage() {
   const [posClaimCodeInput, setPosClaimCodeInput] = useState("");
   const [posClaimLoading, setPosClaimLoading] = useState(false);
   const [posClaimResult, setPosClaimResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [luckySpinEnabled, setLuckySpinEnabled] = useState(false);
+  const [luckySpinMinSpend, setLuckySpinMinSpend] = useState(1500);
 
   const handleIssueLuckySpin = async (amount: number, orderId?: string, tableNumber?: string) => {
-    if (!orgId || amount < 1500) return;
+    if (!orgId || !luckySpinEnabled || amount < luckySpinMinSpend) return;
     try {
       const res = await fetch("/api/organization/lucky-spin/codes", {
         method: "POST",
@@ -294,6 +296,22 @@ export default function PosRegisterPage() {
         const fData = await fRes.json();
         setFiscalSettings(fData.settings || null);
         setFiscalCounters(fData.counters || null);
+      }
+
+      // Fetch Lucky Spin campaign status
+      try {
+        const lsRes = await fetch("/api/organization/lucky-spin", {
+          headers: { "x-organization-id": orgId },
+        });
+        if (lsRes.ok) {
+          const lsData = await lsRes.json();
+          setLuckySpinEnabled(Boolean(lsData.config?.enabled));
+          if (lsData.config?.minSpendETB) {
+            setLuckySpinMinSpend(lsData.config.minSpendETB);
+          }
+        }
+      } catch (lsErr) {
+        // Silently continue
       }
     } catch (err) {
       console.error("Failed to load POS data", err);
@@ -616,9 +634,9 @@ export default function PosRegisterPage() {
         console.error("Fiscal receipt issuance failed:", fErr);
       }
 
-      // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
+      // Check if bill qualifies for Lucky Spin (>= minSpend ETB and campaign enabled)
       const billTotal = Number(order.totalETB) || 0;
-      if (billTotal >= 1500) {
+      if (luckySpinEnabled && billTotal >= luckySpinMinSpend) {
         handleIssueLuckySpin(billTotal, order.id, isRoom ? selectedRoomNumber : (selectedTable?.tableNumber ? String(selectedTable.tableNumber) : undefined));
       }
 
@@ -723,8 +741,8 @@ export default function PosRegisterPage() {
         console.error("Quick fiscal receipt issuance failed:", fErr);
       }
 
-      // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
-      if (totals.total >= 1500) {
+      // Check if bill qualifies for Lucky Spin (>= minSpend ETB and campaign enabled)
+      if (luckySpinEnabled && totals.total >= luckySpinMinSpend) {
         handleIssueLuckySpin(totals.total, order.id, selectedTable?.tableNumber ? String(selectedTable.tableNumber) : undefined);
       }
 
@@ -3188,13 +3206,28 @@ export default function PosRegisterPage() {
                 <div style={{ fontSize: 12, fontWeight: 700, color: "#fbbf24", marginBottom: 6 }}>
                   Issue Spin Code for Bill ≥ 1,500 ETB
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                {!luckySpinEnabled && (
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      borderRadius: 8,
+                      background: "rgba(239, 68, 68, 0.15)",
+                      border: "1px solid rgba(239, 68, 68, 0.3)",
+                      color: "#fca5a5",
+                      fontSize: 12,
+                      marginBottom: 10,
+                    }}
+                  >
+                    ⏸ Lucky Draw is currently turned off by the manager in settings. Enable it in the Lucky Spin Studio to issue codes.
+                  </div>
+                )}
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <input
                     type="number"
+                    placeholder={`Bill (e.g. ${luckySpinMinSpend})`}
                     value={manualSpinAmount}
                     onChange={(e) => setManualSpinAmount(e.target.value)}
-                    placeholder="Bill Amount (ETB)"
-                    min={1500}
+                    disabled={!luckySpinEnabled}
                     style={{
                       flex: 1,
                       padding: "8px 10px",
@@ -3203,14 +3236,19 @@ export default function PosRegisterPage() {
                       border: "1px solid rgba(251, 191, 36, 0.4)",
                       color: "#ffffff",
                       fontSize: 13,
+                      opacity: !luckySpinEnabled ? 0.5 : 1,
                     }}
                   />
                   <button
                     type="button"
                     onClick={async () => {
+                      if (!luckySpinEnabled) {
+                        alert("Lucky Draw is currently disabled by the manager.");
+                        return;
+                      }
                       const amt = Number(manualSpinAmount);
-                      if (amt < 1500) {
-                        alert("Bill must be at least 1,500 ETB to qualify!");
+                      if (amt < luckySpinMinSpend) {
+                        alert(`Bill must be at least ${luckySpinMinSpend} ETB to qualify!`);
                         return;
                       }
                       setManualSpinLoading(true);

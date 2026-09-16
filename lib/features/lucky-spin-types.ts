@@ -150,3 +150,89 @@ export const DEFAULT_LUCKY_PRIZES: LuckyPrize[] = [
     instructionsAm: "ጃክፖት! የሚወዱትን የስጋ ምግብ ወደ ልዩ የሸክላ ጥብስ በነጻ ያሳድጉ።",
   },
 ];
+
+/**
+ * Automatically re-distributes remaining weight across other active prizes
+ * so that the sum of all active prize weights is ALWAYS exactly 100%.
+ */
+export function autoBalancePrizeWeights(
+  prizes: LuckyPrize[],
+  targetPrizeId: string,
+  newWeight: number
+): LuckyPrize[] {
+  const activePrizes = prizes.filter((p) => p.active);
+  if (activePrizes.length <= 1) {
+    return prizes.map((p) => (p.id === targetPrizeId ? { ...p, weight: 100 } : p));
+  }
+
+  const otherActive = activePrizes.filter((p) => p.id !== targetPrizeId);
+  const otherCount = otherActive.length;
+
+  // Clamp target weight so every other active prize has at least 1%
+  const maxAllowed = 100 - otherCount;
+  const clampedWeight = Math.max(1, Math.min(maxAllowed, Math.round(newWeight)));
+
+  const remaining = 100 - clampedWeight;
+  const currentOtherSum = otherActive.reduce((acc, p) => acc + (p.weight || 1), 0);
+
+  // Reserve 1 for each other active prize
+  const R_prime = remaining - otherCount;
+
+  // Distribute R_prime using Largest Remainder Method
+  const shares = otherActive.map((p) => {
+    const proportion = currentOtherSum > 0 ? (p.weight || 1) / currentOtherSum : 1 / otherCount;
+    const exact = proportion * R_prime;
+    const floor = Math.floor(exact);
+    return {
+      id: p.id,
+      floor,
+      remainder: exact - floor,
+    };
+  });
+
+  const totalFloors = shares.reduce((acc, s) => acc + s.floor, 0);
+  const discrepancy = R_prime - totalFloors;
+
+  // Sort by remainder descending
+  const sortedShares = [...shares].sort((a, b) => b.remainder - a.remainder);
+  const bonusIds = new Set<string>();
+  for (let i = 0; i < discrepancy && i < sortedShares.length; i++) {
+    bonusIds.add(sortedShares[i].id);
+  }
+
+  const newWeightMap = new Map<string, number>();
+  newWeightMap.set(targetPrizeId, clampedWeight);
+
+  for (const s of shares) {
+    const finalW = 1 + s.floor + (bonusIds.has(s.id) ? 1 : 0);
+    newWeightMap.set(s.id, finalW);
+  }
+
+  return prizes.map((p) => {
+    if (!p.active) return p;
+    return {
+      ...p,
+      weight: newWeightMap.get(p.id) ?? p.weight,
+    };
+  });
+}
+
+/**
+ * Balances weights of all active prizes equally so the sum is exactly 100%
+ */
+export function balancePrizesEqually(prizes: LuckyPrize[]): LuckyPrize[] {
+  const activePrizes = prizes.filter((p) => p.active);
+  if (activePrizes.length === 0) return prizes;
+
+  const count = activePrizes.length;
+  const base = Math.floor(100 / count);
+  let remainder = 100 % count;
+
+  return prizes.map((p) => {
+    if (!p.active) return p;
+    const bonus = remainder > 0 ? 1 : 0;
+    if (remainder > 0) remainder--;
+    return { ...p, weight: base + bonus };
+  });
+}
+
