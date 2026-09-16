@@ -49,4 +49,4 @@ async function _GET(request: NextRequest) {
   }
 }
 
-export const GET = withApiLogging(_GET);
+export const GET = withApiLogging(_GET, { skipLogging: true });

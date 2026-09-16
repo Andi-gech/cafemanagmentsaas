@@ -225,6 +225,20 @@ export async function recordSystemActivity(
       details: entry.details ? sanitizePayload(entry.details) : undefined,
     };
 
+    if (doc.organizationId && !doc.organizationName) {
+      try {
+        const orgConditions: any[] = [{ id: doc.organizationId }, { slug: doc.organizationId }];
+        if (ObjectId.isValid(doc.organizationId)) {
+          orgConditions.push({ _id: new ObjectId(doc.organizationId) });
+        }
+        const org = await db.collection("organization").findOne({ $or: orgConditions });
+        if (org) {
+          doc.organizationName = org.name;
+          doc.organizationSlug = org.slug;
+        }
+      } catch {}
+    }
+
     await db.collection("system_activity_logs").insertOne(doc as any);
 
     // Stream structured activity to Winston transports
