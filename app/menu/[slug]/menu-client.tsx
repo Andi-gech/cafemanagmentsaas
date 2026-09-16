@@ -24,7 +24,10 @@ import {
   Droplets,
   DollarSign,
   BedDouble,
+  Star,
+  Sparkles,
 } from "lucide-react";
+import CustomerReviewsModal, { ReviewStats } from "./reviews-modal";
 import { CustomerMenuSkeleton } from "@/components/skeletons";
 import ThemeToggle from "@/components/theme-toggle";
 import { useTheme } from "@/components/theme-provider";
@@ -154,6 +157,30 @@ export default function PublicMenuClient({
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
   const [receipt, setReceipt] = useState<DigitalReceipt | null>(null);
+
+  // Customer Reviews & Bot Shield State
+  const [showReviewsModal, setShowReviewsModal] = useState(false);
+  const [reviewInitialTab, setReviewInitialTab] = useState<"LIST" | "WRITE">("LIST");
+  const [reviewVerifiedVisit, setReviewVerifiedVisit] = useState(false);
+  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
+
+  // Load Review Statistics
+  useEffect(() => {
+    async function loadReviewStats() {
+      try {
+        const res = await fetch(`/api/public/${slug}/reviews?limit=1`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.stats) {
+            setReviewStats(data.stats);
+          }
+        }
+      } catch (e) {
+        // Silently continue
+      }
+    }
+    if (slug) loadReviewStats();
+  }, [slug]);
 
   // 1. Fetch Café Menu Items (revalidates in background without wiping UI)
   useEffect(() => {
@@ -586,8 +613,41 @@ export default function PublicMenuClient({
             </div>
           </div>
 
-          {/* Action Buttons: Hotel Rooms + Service Bell + Pay Bill + Language Switcher + Aux Icons */}
+          {/* Action Buttons: Customer Reviews + Hotel Rooms + Service Bell + Pay Bill + Language Switcher + Aux Icons */}
           <div className="customer-menu-actions">
+            {/* Customer Ratings & Reviews Button */}
+            <button
+              type="button"
+              className="customer-menu-action-btn"
+              onClick={() => {
+                setReviewInitialTab("LIST");
+                setShowReviewsModal(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "6px 11px",
+                borderRadius: "var(--radius-full)",
+                background: "rgba(245, 158, 11, 0.14)",
+                border: "1px solid rgba(245, 158, 11, 0.35)",
+                color: "#fbbf24",
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(245, 158, 11, 0.2)",
+                transition: "all 0.15s ease",
+              }}
+              title={language === "AM" ? "የደንበኞች ደረጃ እና አስተያየት" : "Customer Ratings & Reviews"}
+            >
+              <Star size={13} style={{ fill: "#fbbf24", color: "#fbbf24", flexShrink: 0 }} />
+              <span style={{ fontWeight: 800 }}>{reviewStats?.averageRating || 5.0}</span>
+              <span style={{ opacity: 0.75, fontSize: 10 }}>({reviewStats?.totalReviews || 0})</span>
+              <span className="customer-menu-btn-label" style={{ borderLeft: "1px solid rgba(245, 158, 11, 0.3)", paddingLeft: 4, marginLeft: 2 }}>
+                {language === "AM" ? "አስተያየት" : "Reviews"}
+              </span>
+            </button>
+
             {/* Direct Link to Hotel Room Reservations */}
             <a
               href={`/book/${slug}`}
@@ -809,6 +869,72 @@ export default function PublicMenuClient({
               ? "ትኩስ ምግቦች፣ መጠጦች እና ባህላዊ ቡና ከጠረጴዛዎ በቀጥታ ይዘዙ።"
               : "Order freshly prepared dishes, beverages, and traditional coffee directly from your table."}
           </p>
+
+          {/* Social Proof & Rating Action Bar */}
+          <div
+            style={{
+              marginTop: 14,
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 8,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setReviewInitialTab("LIST");
+                setShowReviewsModal(true);
+              }}
+              style={{
+                background: "rgba(245, 158, 11, 0.12)",
+                border: "1px solid rgba(245, 158, 11, 0.3)",
+                borderRadius: "20px",
+                padding: "5px 11px",
+                color: "#fbbf24",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                transition: "all 0.15s ease",
+              }}
+            >
+              <Star size={13} style={{ fill: "#fbbf24", color: "#fbbf24" }} />
+              <span>{reviewStats?.averageRating || 5.0} / 5.0</span>
+              <span style={{ color: "#d1d5db", fontWeight: 500, fontSize: 11.5 }}>
+                ({reviewStats?.totalReviews || 0} {language === "AM" ? "የተረጋገጡ አስተያየቶች" : "verified reviews"})
+              </span>
+              <span style={{ color: "#60a5fa", fontSize: 11, marginLeft: 2 }}>• {language === "AM" ? "ይመልከቱ" : "View"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setReviewInitialTab("WRITE");
+                setReviewVerifiedVisit(Boolean(selectedTable));
+                setShowReviewsModal(true);
+              }}
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                borderRadius: "20px",
+                padding: "5px 12px",
+                color: "#f3f4f6",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                transition: "all 0.15s ease",
+              }}
+            >
+              <Sparkles size={12} style={{ color: "#fbbf24" }} />
+              <span>{language === "AM" ? "አስተያየት ይስጡ" : "Rate Visit"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Orthodox Fasting Mode (Ye-Tsom) Switch & Wednesday/Friday Notice */}
@@ -2258,6 +2384,58 @@ export default function PublicMenuClient({
                 </div>
               </div>
 
+              {/* Verified Dining Experience Review Callout */}
+              <div
+                style={{
+                  background: "linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.06) 100%)",
+                  border: "1px solid rgba(245, 158, 11, 0.35)",
+                  borderRadius: "12px",
+                  padding: "12px 14px",
+                  marginBottom: 14,
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#fbbf24", marginBottom: 6 }}>
+                  {language === "AM" ? "ምግብዎን ወደዱት? ደረጃ ይስጡን!" : "Enjoyed your meal? Rate your experience!"}
+                </div>
+                <div style={{ display: "flex", justifyContent: "center", gap: 6, marginBottom: 8 }}>
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        setReviewInitialTab("WRITE");
+                        setReviewVerifiedVisit(true);
+                        setShowReviewsModal(true);
+                      }}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 2 }}
+                    >
+                      <Star size={22} style={{ fill: "#fbbf24", color: "#fbbf24" }} />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReviewInitialTab("WRITE");
+                    setReviewVerifiedVisit(true);
+                    setShowReviewsModal(true);
+                  }}
+                  style={{
+                    background: "rgba(245, 158, 11, 0.2)",
+                    border: "1px solid rgba(245, 158, 11, 0.4)",
+                    color: "#fcd34d",
+                    padding: "4px 12px",
+                    borderRadius: "20px",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {language === "AM" ? "የተረጋገጠ አስተያየት ይፃፉ" : "Write Verified Review ⭐"}
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -2444,6 +2622,21 @@ export default function PublicMenuClient({
             </div>
           </div>
         )}
+
+        {/* Customer Reviews & Bot-Protected Feedback Modal */}
+        <CustomerReviewsModal
+          slug={slug}
+          restaurantName={restaurant?.name || "Café & Restaurant"}
+          selectedTable={selectedTable}
+          language={language}
+          isOpen={showReviewsModal}
+          initialTab={reviewInitialTab}
+          verifiedVisit={reviewVerifiedVisit}
+          onClose={() => setShowReviewsModal(false)}
+          onReviewSubmitted={(updatedStats) => {
+            setReviewStats(updatedStats);
+          }}
+        />
       </main>
     </div>
   );

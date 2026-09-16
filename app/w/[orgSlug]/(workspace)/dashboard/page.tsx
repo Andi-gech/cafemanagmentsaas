@@ -16,6 +16,7 @@ import {
   BedDouble,
   Coffee,
   Receipt,
+  Star,
 } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
@@ -39,6 +40,7 @@ export default function ScopedCafeDashboardPage() {
     activeOrders: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [reviewStats, setReviewStats] = useState<{ averageRating: number; totalReviews: number } | null>(null);
 
   // Today Date Helper (East Africa Time YYYY-MM-DD)
   const todayDateStr = useMemo(() => getInternationalTodayDateStr(), []);
@@ -152,6 +154,25 @@ export default function ScopedCafeDashboardPage() {
     fetchInventoryData(selectedDate);
     fetchCashSummary(selectedDate);
   }, [orgId, selectedDate]);
+
+  useEffect(() => {
+    if (!orgSlug) return;
+    async function loadReviews() {
+      try {
+        const res = await fetch(`/api/public/${orgSlug}/reviews?limit=1`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.stats) {
+            setReviewStats({
+              averageRating: data.stats.averageRating,
+              totalReviews: data.stats.totalReviews,
+            });
+          }
+        }
+      } catch {}
+    }
+    loadReviews();
+  }, [orgSlug]);
 
   const cafeName = org?.name || "Café Workspace";
   const publicQrMenuUrl = typeof window !== "undefined" && orgSlug
@@ -364,6 +385,38 @@ export default function ScopedCafeDashboardPage() {
                   {stats.menuCount}
                 </div>
               </div>
+
+              {/* Customer Rating & Reviews */}
+              <a
+                href={`/menu/${orgSlug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="card"
+                style={{
+                  padding: "18px",
+                  textDecoration: "none",
+                  border: "1px solid rgba(245, 158, 11, 0.25)",
+                  background: "linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(217, 119, 6, 0.03) 100%)",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
+                    <Star size={15} style={{ fill: "#fbbf24", color: "#fbbf24" }} />
+                    <span>{locale === "am" ? "የደንበኞች ደረጃ" : "Customer Rating"}</span>
+                  </span>
+                  <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 8, background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", fontWeight: 700 }}>
+                    {reviewStats?.totalReviews || 0} {locale === "am" ? "አስተያየቶች" : "reviews"}
+                  </span>
+                </div>
+                <div style={{ fontSize: 24, fontWeight: 800, color: "#fbbf24", display: "flex", alignItems: "baseline", gap: 6 }}>
+                  <span>{reviewStats?.averageRating || 5.0}</span>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>/ 5.0</span>
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--accent)", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
+                  <span>{locale === "am" ? "በዲጂታል ሜኑ ይመልከቱ" : "View on QR Menu"}</span>
+                  <ArrowRight size={12} />
+                </div>
+              </a>
             </>
           )}
         </div>
