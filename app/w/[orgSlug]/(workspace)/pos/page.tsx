@@ -179,7 +179,7 @@ export default function PosRegisterPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-organization-id": orgId,
+          "x-organization-id": orgId || "",
         },
         body: JSON.stringify({
           organizationId: orgId,
@@ -209,7 +209,7 @@ export default function PosRegisterPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-organization-id": orgId,
+          "x-organization-id": orgId || "",
         },
         body: JSON.stringify({
           organizationId: orgId,
@@ -617,9 +617,9 @@ export default function PosRegisterPage() {
       }
 
       // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
-      const billTotal = Number(finalTotal) || Number(order.totalETB) || 0;
+      const billTotal = Number(order.totalETB) || 0;
       if (billTotal >= 1500) {
-        handleIssueLuckySpin(billTotal, order.id, selectedTable?.number ? String(selectedTable.number) : undefined);
+        handleIssueLuckySpin(billTotal, order.id, isRoom ? selectedRoomNumber : (selectedTable?.tableNumber ? String(selectedTable.tableNumber) : undefined));
       }
 
       setMessage({
@@ -725,7 +725,7 @@ export default function PosRegisterPage() {
 
       // Check if bill qualifies for Lucky Spin (>= 1500 ETB)
       if (totals.total >= 1500) {
-        handleIssueLuckySpin(totals.total, order.id, selectedTable?.number ? String(selectedTable.number) : undefined);
+        handleIssueLuckySpin(totals.total, order.id, selectedTable?.tableNumber ? String(selectedTable.tableNumber) : undefined);
       }
 
       const change = tenderedAmount && tenderedAmount > totals.total ? (tenderedAmount - totals.total).toFixed(2) : "0.00";
@@ -3217,7 +3217,7 @@ export default function PosRegisterPage() {
                       try {
                         const res = await fetch("/api/organization/lucky-spin/codes", {
                           method: "POST",
-                          headers: { "Content-Type": "application/json", "x-organization-id": orgId },
+                          headers: { "Content-Type": "application/json", "x-organization-id": orgId || "" },
                           body: JSON.stringify({ organizationId: orgId, billAmountETB: amt }),
                         });
                         const data = await res.json();

@@ -94,5 +94,5 @@ async function _POST(
   }
 }
 
-export const GET = withApiLogging(_GET, "GET_PUBLIC_LUCKY_SPIN");
-export const POST = withApiLogging(_POST, "POST_PUBLIC_LUCKY_SPIN");
+export const GET = withApiLogging(_GET, { action: "GET_PUBLIC_LUCKY_SPIN" });
+export const POST = withApiLogging(_POST, { action: "POST_PUBLIC_LUCKY_SPIN" });

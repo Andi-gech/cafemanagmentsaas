@@ -111,5 +111,5 @@ async function _PATCH(req: NextRequest) {
   }
 }
 
-export const POST = withApiLogging(_POST, "POST_ORGANIZATION_LUCKY_SPIN_CODE");
-export const PATCH = withApiLogging(_PATCH, "PATCH_ORGANIZATION_LUCKY_SPIN_REDEEM");
+export const POST = withApiLogging(_POST, { action: "POST_ORGANIZATION_LUCKY_SPIN_CODE" });
+export const PATCH = withApiLogging(_PATCH, { action: "PATCH_ORGANIZATION_LUCKY_SPIN_REDEEM" });

@@ -73,5 +73,5 @@ async function _PATCH(req: NextRequest) {
   }
 }
 
-export const GET = withApiLogging(_GET, "GET_ORGANIZATION_LUCKY_SPIN");
-export const PATCH = withApiLogging(_PATCH, "PATCH_ORGANIZATION_LUCKY_SPIN");
+export const GET = withApiLogging(_GET, { action: "GET_ORGANIZATION_LUCKY_SPIN" });
+export const PATCH = withApiLogging(_PATCH, { action: "PATCH_ORGANIZATION_LUCKY_SPIN" });
