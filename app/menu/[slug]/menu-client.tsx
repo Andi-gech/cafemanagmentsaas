@@ -182,6 +182,24 @@ export default function PublicMenuClient({
     if (slug) loadReviewStats();
   }, [slug]);
 
+  // Featured Upcoming Events State
+  const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
+
+  useEffect(() => {
+    async function loadEvents() {
+      try {
+        const res = await fetch(`/api/public/${slug}/events`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.events) setUpcomingEvents(data.events);
+        }
+      } catch (e) {
+        // Silently continue
+      }
+    }
+    if (slug) loadEvents();
+  }, [slug]);
+
   // 1. Fetch Café Menu Items (revalidates in background without wiping UI)
   useEffect(() => {
     async function fetchMenu() {
@@ -936,6 +954,79 @@ export default function PublicMenuClient({
             </button>
           </div>
         </div>
+
+        {/* Featured Upcoming Event Invitation Card */}
+        {upcomingEvents.length > 0 && (
+          <div
+            style={{
+              background: "linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.08) 100%)",
+              border: "1px solid rgba(245, 158, 11, 0.4)",
+              borderRadius: "16px",
+              padding: "14px 18px",
+              marginBottom: 16,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              boxShadow: "0 4px 16px rgba(245, 158, 11, 0.15)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: "10px",
+                  overflow: "hidden",
+                  flexShrink: 0,
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  background: "#1f2937",
+                }}
+              >
+                <img
+                  src={upcomingEvents[0].posterUrl}
+                  alt={upcomingEvents[0].title}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#fbbf24", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  {language === "AM" ? "ልዩ የቀጥታ ዝግጅት" : "Special Upcoming Event"}
+                </div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
+                  {language === "AM" && upcomingEvents[0].titleAm ? upcomingEvents[0].titleAm : upcomingEvents[0].title}
+                </div>
+                <div style={{ fontSize: 11.5, color: "#cbd5e1" }}>
+                  {new Date(upcomingEvents[0].startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })} • {upcomingEvents[0].location}
+                </div>
+              </div>
+            </div>
+
+            <a
+              href={`/events/${upcomingEvents[0].slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: "8px 14px",
+                borderRadius: "10px",
+                background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+                border: "none",
+                color: "#ffffff",
+                fontSize: 12.5,
+                fontWeight: 800,
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                flexShrink: 0,
+                boxShadow: "0 2px 10px rgba(245, 158, 11, 0.35)",
+              }}
+            >
+              <span>{language === "AM" ? "ቦታ ያስይዙ" : "RSVP Now"}</span>
+              <ArrowRight size={13} />
+            </a>
+          </div>
+        )}
 
         {/* Orthodox Fasting Mode (Ye-Tsom) Switch & Wednesday/Friday Notice */}
         <div

@@ -121,6 +121,12 @@ async function initIndexes() {
     await applyIndex("system_activity_logs", { status: 1, timestamp: -1 }, { name: "idx_syslog_status_time" });
     await applyIndex("system_activity_logs", { action: 1 }, { name: "idx_syslog_action" });
 
+    console.log("\n1️⃣4️⃣ Applying Events & RSVP Indexes...");
+    await applyIndex("events", { organizationId: 1, startDate: 1 }, { name: "idx_events_org_date" });
+    await applyIndex("events", { slug: 1 }, { unique: true, sparse: true, name: "unique_event_slug" });
+    await applyIndex("event_rsvps", { eventId: 1, createdAt: -1 }, { name: "idx_rsvps_event_created" });
+    await applyIndex("event_rsvps", { confirmationCode: 1 }, { unique: true, sparse: true, name: "unique_rsvp_confirmation" });
+
     console.log("\n✨ Database indexing completed successfully! All critical paths are now indexed.");
   } catch (err) {
     console.error("Fatal error creating indexes:", err);
