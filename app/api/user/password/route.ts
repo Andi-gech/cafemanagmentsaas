@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -10,7 +11,7 @@ const setPasswordSchema = z.object({
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -55,3 +56,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

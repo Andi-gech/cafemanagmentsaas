@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { updateTable, deleteTableById, transferTableOrder } from "@/lib/features/tables";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(
+async function _PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -45,7 +46,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function _DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -66,3 +67,6 @@ export async function DELETE(
     return NextResponse.json({ error: err.message || "Failed to delete table" }, { status: 500 });
   }
 }
+
+export const PATCH = withApiLogging(_PATCH);
+export const DELETE = withApiLogging(_DELETE);

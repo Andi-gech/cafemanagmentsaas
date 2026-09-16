@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { getDb } from "@/lib/mongodb";
@@ -6,7 +7,7 @@ import { issueFiscalReceipt } from "@/lib/features/fiscal";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { organizationId, orderId, cashTenderedETB, cashierName } = body;
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const requestedOrgId = searchParams.get("organizationId");
@@ -85,3 +86,6 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);
+export const GET = withApiLogging(_GET);

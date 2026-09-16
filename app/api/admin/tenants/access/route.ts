@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
@@ -6,7 +7,7 @@ import { recordAdminAuditLog } from "@/lib/audit";
 import { ObjectId } from "mongodb";
 
 
-export async function POST(request: NextRequest) {
+async function _POST(request: NextRequest) {
   try {
     const session = await validateSuperAdminSession();
     if (!session) {
@@ -125,3 +126,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

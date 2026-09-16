@@ -1,9 +1,10 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { confirmRoomHoldPayment } from "@/lib/features/rooms";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json();
     const holdId = body.holdId || body.id;
@@ -43,3 +44,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to confirm payment" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);

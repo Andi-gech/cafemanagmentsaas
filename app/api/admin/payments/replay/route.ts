@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { verifyChapaTransaction } from "@/lib/chapa";
@@ -7,7 +8,7 @@ import { recordAdminAuditLog } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+async function _POST(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -89,3 +90,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

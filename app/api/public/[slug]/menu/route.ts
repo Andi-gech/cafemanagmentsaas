@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicOrgBySlug } from "@/lib/tenant";
 import { getMenuItemsByOrg } from "@/lib/features/menu";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function _GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
@@ -48,3 +49,5 @@ export async function GET(
     return NextResponse.json({ error: "Failed to load menu" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);

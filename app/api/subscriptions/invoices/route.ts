@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import {
@@ -10,7 +11,7 @@ import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const requestedOrgId = searchParams.get("organizationId");
@@ -62,3 +63,5 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);

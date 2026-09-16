@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
   saveDailyMeatLog,
@@ -8,7 +9,7 @@ import { recordSystemActivity, extractClientIp } from "@/lib/system-logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const orgId = searchParams.get("organizationId") || req.headers.get("x-organization-id");
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
@@ -89,3 +90,6 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);

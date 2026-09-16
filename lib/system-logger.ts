@@ -1,6 +1,9 @@
 import { getDb } from "@/lib/mongodb";
 import { randomUUID } from "crypto";
 import { ObjectId } from "mongodb";
+import { logger } from "@/lib/winston";
+
+export { logger };
 
 export type SystemLogModule =
   | "ORDERS"
@@ -223,6 +226,33 @@ export async function recordSystemActivity(
     };
 
     await db.collection("system_activity_logs").insertOne(doc as any);
+
+    // Stream structured activity to Winston transports
+    const winstonMeta = {
+      action: doc.action,
+      module: doc.module,
+      userId: doc.userId,
+      userEmail: doc.userEmail,
+      userName: doc.userName,
+      userRole: doc.userRole,
+      organizationId: doc.organizationId,
+      organizationName: doc.organizationName,
+      statusCode: doc.statusCode,
+      method: doc.method,
+      path: doc.path,
+      clientIp: doc.ip,
+      durationMs: doc.durationMs,
+      details: doc.details,
+    };
+
+    if (doc.status === "FAILED" || (doc.statusCode && doc.statusCode >= 500)) {
+      logger.error(`[${doc.module}] ${doc.action} - ${doc.userEmail} - FAILED`, winstonMeta);
+    } else if (doc.status === "WARNING" || doc.status === "UNAUTHORIZED" || doc.status === "BLOCKED") {
+      logger.warn(`[${doc.module}] ${doc.action} - ${doc.userEmail} - ${doc.status}`, winstonMeta);
+    } else {
+      logger.http(`[${doc.module}] ${doc.action} - ${doc.userEmail} - ${doc.status}`, winstonMeta);
+    }
+
     return id;
   } catch (err) {
     console.error("[SystemLogger] Failed to persist system activity log:", err);
@@ -618,3 +648,16 @@ export async function exportSystemLogs(
     filename: `system-activity-logs-${dateStr}.csv`,
   };
 }
+
+/**
+ * Purges / clears system activity logs from the database
+ */
+export async function clearSystemLogs(
+  filters: SystemLogFilterOptions = {}
+): Promise<{ deletedCount: number }> {
+  const db = await getDb();
+  const query = buildSystemLogFilterQuery(filters);
+  const result = await db.collection("system_activity_logs").deleteMany(query);
+  return { deletedCount: result.deletedCount || 0 };
+}
+

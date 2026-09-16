@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
-import { querySystemLogs, SystemLogFilterOptions } from "@/lib/system-logger";
+import { querySystemLogs, clearSystemLogs, SystemLogFilterOptions } from "@/lib/system-logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -50,3 +51,44 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+async function _DELETE(request: NextRequest) {
+  try {
+    const adminSession = await validateSuperAdminSession();
+    if (!adminSession) {
+      return NextResponse.json(
+        { error: "Forbidden: Super Admin access required" },
+        { status: 403 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const module = searchParams.get("module") || "all";
+    const status = searchParams.get("status") || "all";
+    const purgeAll = searchParams.get("all") === "true";
+
+    const filters: SystemLogFilterOptions = purgeAll
+      ? {}
+      : {
+          module: module !== "all" ? module : undefined,
+          status: status !== "all" ? status : undefined,
+        };
+
+    const result = await clearSystemLogs(filters);
+
+    return NextResponse.json({
+      success: true,
+      message: `Successfully cleared ${result.deletedCount} activity logs`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (err: any) {
+    console.error("[SystemLogs API] Error clearing system logs:", err);
+    return NextResponse.json(
+      { error: err.message || "Failed to clear system activity logs" },
+      { status: 500 }
+    );
+  }
+}
+
+export const GET = withApiLogging(_GET);
+export const DELETE = withApiLogging(_DELETE);

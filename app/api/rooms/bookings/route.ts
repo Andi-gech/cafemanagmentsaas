@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { getRoomBookings } from "@/lib/features/rooms";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -30,3 +31,5 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);

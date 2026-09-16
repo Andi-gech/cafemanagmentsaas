@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { verifyChapaTransaction, getChapaTransaction } from "@/lib/chapa";
@@ -9,7 +10,7 @@ import { sendInvoiceReceiptEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const { txRef, organizationId: requestedOrgId } = body;
@@ -162,3 +163,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

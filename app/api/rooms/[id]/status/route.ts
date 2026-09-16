@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { updateRoomStatus, RoomStatus } from "@/lib/features/rooms";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function _PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -28,3 +29,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: err.message || "Failed to update room status" }, { status: 500 });
   }
 }
+
+export const PATCH = withApiLogging(_PATCH);

@@ -1,9 +1,10 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuthUser } from "@/lib/tenant";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -41,3 +42,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

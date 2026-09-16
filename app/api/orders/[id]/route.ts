@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { bumpOrderItemStatus, settleOrder, OrderItemStatus } from "@/lib/features/orders";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(
+async function _PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -56,3 +57,5 @@ export async function PATCH(
     return NextResponse.json({ error: err.message || "Failed to update order" }, { status: 500 });
   }
 }
+
+export const PATCH = withApiLogging(_PATCH);

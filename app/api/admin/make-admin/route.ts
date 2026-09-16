@@ -1,8 +1,9 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
 
-export async function POST(request: NextRequest) {
+async function _POST(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -35,3 +36,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to set role" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);

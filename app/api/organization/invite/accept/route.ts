@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { randomUUID } from "crypto";
@@ -9,7 +10,7 @@ import { normalizeRole, normalizeRoles, getDefaultLandingPath } from "@/lib/feat
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -197,3 +198,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to accept invitation" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);

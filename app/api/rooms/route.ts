@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess, buildOrgLookupConditions } from "@/lib/tenant";
 import { getHotelRooms, createHotelRoom, getHotelSettings } from "@/lib/features/rooms";
@@ -5,7 +6,7 @@ import { getDb } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const publicSlug = searchParams.get("slug");
@@ -98,7 +99,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -139,3 +140,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to create hotel room" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);

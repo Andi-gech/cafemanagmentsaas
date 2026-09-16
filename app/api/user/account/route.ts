@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -6,7 +7,7 @@ import { requireAuthUser } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function PATCH(req: NextRequest) {
+async function _PATCH(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -119,7 +120,7 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -253,3 +254,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const PATCH = withApiLogging(_PATCH);
+export const DELETE = withApiLogging(_DELETE);

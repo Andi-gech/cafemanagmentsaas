@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { getDb } from "@/lib/mongodb";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET: Retrieve VAPID Public Key for client pushManager subscription
  */
-export async function GET() {
+async function _GET() {
   const publicKey = getVapidPublicKey();
   return NextResponse.json({ publicKey });
 }
@@ -16,7 +17,7 @@ export async function GET() {
 /**
  * POST: Register or update a browser push subscription
  */
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) {
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
 /**
  * DELETE: Unsubscribe a browser endpoint
  */
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) {
@@ -121,3 +122,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);
+export const DELETE = withApiLogging(_DELETE);

@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { getActiveOrdersByOrg, createOrUpdateOrder } from "@/lib/features/orders";
 import { KitchenStation } from "@/lib/features/menu";
+import { withApiLogging } from "@/lib/api-logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+export const GET = withApiLogging(async function GET(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -23,9 +24,9 @@ export async function GET(req: NextRequest) {
     console.error("Error fetching orders:", err);
     return NextResponse.json({ error: err.message || "Failed to fetch orders" }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withApiLogging(async function POST(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -65,4 +66,4 @@ export async function POST(req: NextRequest) {
     console.error("Error creating order:", err);
     return NextResponse.json({ error: err.message || "Failed to create order" }, { status: 500 });
   }
-}
+});

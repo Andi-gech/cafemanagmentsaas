@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
   calculateCurrentShiftSummary,
@@ -33,7 +34,7 @@ const DB_ERROR_RESPONSE = NextResponse.json(
   { status: 503 }
 );
 
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const orgId = searchParams.get("organizationId") || req.headers.get("x-organization-id");
@@ -106,7 +107,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
@@ -176,7 +177,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const orgId = searchParams.get("organizationId") || req.headers.get("x-organization-id");
@@ -210,3 +211,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);
+export const DELETE = withApiLogging(_DELETE);

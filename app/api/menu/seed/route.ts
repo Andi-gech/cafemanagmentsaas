@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { seedSampleMenuItems } from "@/lib/features/sample-menu";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireOrgAccess(req);
     if (!authResult.success) return authResult.response;
@@ -32,3 +33,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to seed sample menu" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);

@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET: Retrieve all active members and pending invitations for an organization
  */
-export async function GET(req: NextRequest) {
+async function _GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const orgId = searchParams.get("organizationId");
@@ -105,7 +106,7 @@ export async function GET(req: NextRequest) {
 /**
  * DELETE: Remove a member or leave the organization (Strict Tier A rules)
  */
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const memberId = searchParams.get("memberId");
@@ -241,7 +242,7 @@ export async function DELETE(req: NextRequest) {
 /**
  * PATCH: Role mutation & Ownership Transfer (Strict Tier A Owner Privilege)
  */
-export async function PATCH(req: NextRequest) {
+async function _PATCH(req: NextRequest) {
   try {
     const body = await req.json();
     const { memberId, organizationId, newRole, action = "change_role" } = body || {};
@@ -457,3 +458,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to update role" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const DELETE = withApiLogging(_DELETE);
+export const PATCH = withApiLogging(_PATCH);

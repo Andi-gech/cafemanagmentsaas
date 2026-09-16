@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrgAccess } from "@/lib/tenant";
 import { getDb } from "@/lib/mongodb";
@@ -7,7 +8,7 @@ import { getInventoryItems } from "@/lib/features/inventory";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function _GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -75,7 +76,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function _PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -111,3 +112,6 @@ export async function PUT(
     return NextResponse.json({ error: err.message || "Failed to update recipe" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const PUT = withApiLogging(_PUT);

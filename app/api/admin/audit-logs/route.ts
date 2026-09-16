@@ -1,10 +1,11 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -88,3 +89,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);

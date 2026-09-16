@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicOrgBySlug } from "@/lib/tenant";
 import { getTableByNumber } from "@/lib/features/tables";
@@ -7,7 +8,7 @@ import { getDb } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function _POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string; tableNumber: string }> }
 ) {
@@ -143,3 +144,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

@@ -1,9 +1,10 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const orgId = searchParams.get("orgId");
@@ -52,3 +53,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ broadcasts: [] });
   }
 }
+
+export const GET = withApiLogging(_GET);

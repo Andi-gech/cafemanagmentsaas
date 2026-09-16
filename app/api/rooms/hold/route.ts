@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { createRoomHold } from "@/lib/features/rooms";
 import { getDb } from "@/lib/mongodb";
@@ -5,7 +6,7 @@ import { buildOrgLookupConditions } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { slug, organizationId, roomId, guestName, guestPhone, faydaId, checkInDate, expectedCheckOutDate, numberOfGuests } = body;
@@ -56,3 +57,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to create reservation hold" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);

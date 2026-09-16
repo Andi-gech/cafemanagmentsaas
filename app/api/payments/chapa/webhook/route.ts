@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyChapaTransaction, getChapaTransaction, verifyChapaWebhookSignature } from "@/lib/chapa";
 import { createOrUpdateSubscription, recordInvoice, PlanType } from "@/lib/subscriptions";
@@ -223,7 +224,7 @@ export async function handleChapaPaymentSettlement(txRef: string, verification: 
 }
 
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   const db = await getDb();
   const eventId = randomUUID();
   let rawBody = "";
@@ -312,3 +313,4 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export const POST = withApiLogging(_POST);

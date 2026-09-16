@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise, { getDb } from "@/lib/mongodb";
 import { validateSuperAdminSession } from "@/lib/admin";
@@ -10,7 +11,7 @@ function maskString(val: string | undefined, visibleStart = 4, visibleEnd = 4): 
   return `${val.slice(0, visibleStart)}...${val.slice(-visibleEnd)}`;
 }
 
-export async function GET() {
+async function _GET() {
   const session = await validateSuperAdminSession();
 
   if (!session) {
@@ -164,7 +165,7 @@ export async function GET() {
   });
 }
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   const session = await validateSuperAdminSession();
 
   if (!session) {
@@ -213,3 +214,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to process diagnostics request" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);

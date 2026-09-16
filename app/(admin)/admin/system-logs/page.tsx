@@ -32,6 +32,7 @@ import {
   ShieldAlert,
   HelpCircle,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 
 interface SystemLog {
@@ -93,6 +94,8 @@ export default function AdminSystemLogsPage() {
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -218,9 +221,26 @@ export default function AdminSystemLogsPage() {
 
       window.open(`/api/admin/system-logs/export?${params.toString()}`, "_blank");
     } catch (err) {
-      console.error("Export error:", err);
+      console.error("Export failed:", err);
     } finally {
-      setTimeout(() => setExporting(false), 1000);
+      setExporting(false);
+    }
+  };
+
+  const handleClearLogs = async () => {
+    setClearing(true);
+    try {
+      const res = await fetch("/api/admin/system-logs?all=true", {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to clear logs");
+      setShowClearConfirm(false);
+      await Promise.all([fetchLogs(1), fetchStats()]);
+    } catch (err: any) {
+      alert(err.message || "Failed to clear activity logs");
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -331,6 +351,15 @@ export default function AdminSystemLogsPage() {
             >
               <Download size={14} />
               JSON
+            </button>
+            <button
+              onClick={() => setShowClearConfirm(true)}
+              className="btn btn-ghost btn-sm"
+              style={{ color: "var(--danger)", display: "flex", alignItems: "center", gap: 6 }}
+              title="Clear all activity logs"
+            >
+              <Trash2 size={14} />
+              Clear Logs
             </button>
           </div>
         </div>
@@ -1086,6 +1115,88 @@ export default function AdminSystemLogsPage() {
                       : JSON.stringify({ message: "No payload captured or read-only operation" }, null, 2)}
                   </pre>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Clear Confirmation Modal */}
+        {showClearConfirm && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0, 0, 0, 0.65)",
+              backdropFilter: "blur(4px)",
+              zIndex: 9999,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20,
+            }}
+            onClick={() => setShowClearConfirm(false)}
+          >
+            <div
+              className="card"
+              style={{
+                maxWidth: 440,
+                width: "100%",
+                padding: 24,
+                border: "1px solid var(--border)",
+                boxShadow: "var(--shadow-xl)",
+                background: "var(--bg-surface)",
+                borderRadius: "var(--radius-lg)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: "rgba(239, 68, 68, 0.15)",
+                    color: "var(--danger)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Trash2 size={20} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>
+                    Clear System Activity Logs
+                  </h3>
+                  <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 0" }}>
+                    Permanently delete recorded activity logs
+                  </p>
+                </div>
+              </div>
+
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, marginBottom: 20 }}>
+                Are you sure you want to purge all system activity logs? This action resets the forensic activity audit trail.
+              </p>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowClearConfirm(false)}
+                  disabled={clearing}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ background: "var(--danger)", color: "#fff", display: "flex", alignItems: "center", gap: 6 }}
+                  onClick={handleClearLogs}
+                  disabled={clearing}
+                >
+                  {clearing ? <span className="spinner" /> : <Trash2 size={14} />}
+                  {clearing ? "Clearing..." : "Yes, Purge Logs"}
+                </button>
               </div>
             </div>
           </div>

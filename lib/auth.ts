@@ -99,25 +99,49 @@ export const auth = betterAuth({
             console.error("[Session Hook] Error verifying social session user:", err);
           }
 
-          // Record session creation / sign-in activity
-          recordSystemActivity({
-            userId: session.userId,
-            userEmail: session.user?.email || "unknown",
-            userName: session.user?.name || "User",
-            userRole: (session.user as any)?.role || "user",
-            module: "AUTH",
-            action: "USER_SIGN_IN",
-            method: "POST",
-            path: "/api/auth/sign-in",
-            statusCode: 200,
-            status: "SUCCESS",
-            ip: session.ipAddress || "127.0.0.1",
-            userAgent: session.userAgent || undefined,
-            details: {
-              sessionId: session.id,
-              expiresAt: session.expiresAt,
-            },
-          }).catch(() => {});
+          // Record session creation / sign-in activity with real user identity
+          (async () => {
+            try {
+              let userEmail = session.user?.email;
+              let userName = session.user?.name;
+              let userRole = (session.user as any)?.role || "user";
+
+              if (!userEmail && session.userId) {
+                const u = await db.collection("user").findOne({
+                  $or: [
+                    { _id: session.userId as any },
+                    { id: session.userId },
+                  ],
+                });
+                if (u) {
+                  userEmail = u.email;
+                  userName = u.name;
+                  userRole = u.role || userRole;
+                }
+              }
+
+              await recordSystemActivity({
+                userId: session.userId,
+                userEmail: userEmail || "user@platform.local",
+                userName: userName || "User",
+                userRole: userRole,
+                module: "AUTH",
+                action: "USER_SIGN_IN",
+                method: "POST",
+                path: "/api/auth/sign-in",
+                statusCode: 200,
+                status: "SUCCESS",
+                ip: session.ipAddress || "127.0.0.1",
+                userAgent: session.userAgent || undefined,
+                details: {
+                  sessionId: session.id,
+                  expiresAt: session.expiresAt,
+                },
+              });
+            } catch (logErr) {
+              console.error("[Session Hook] Error recording sign-in activity:", logErr);
+            }
+          })();
 
           return { data: session };
         },

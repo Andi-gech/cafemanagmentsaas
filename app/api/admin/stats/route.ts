@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
@@ -5,7 +6,7 @@ import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const session = await validateSuperAdminSession();
     if (!session) {
@@ -73,3 +74,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message || "Failed to fetch admin stats" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);

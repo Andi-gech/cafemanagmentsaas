@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { randomUUID } from "crypto";
@@ -10,7 +11,7 @@ import { normalizeRole, normalizeRoles } from "@/lib/features/rbac";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const rawBody = await req.json();
     const parseResult = inviteMemberSchema.safeParse(rawBody);
@@ -200,7 +201,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const invitationId = searchParams.get("id");
@@ -238,3 +239,6 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to revoke invitation" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);
+export const DELETE = withApiLogging(_DELETE);

@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getRoomHoldById } from "@/lib/features/rooms";
 import { initializeChapaTransaction, getBaseAppUrl } from "@/lib/chapa";
@@ -5,7 +6,7 @@ import { getPublicOrgBySlug } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const { slug, holdId } = body;
@@ -85,3 +86,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withApiLogging(_POST);

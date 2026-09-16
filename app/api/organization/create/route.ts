@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { randomUUID } from "crypto";
@@ -12,7 +13,7 @@ import { requireAuthUser } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -218,7 +219,7 @@ export async function POST(req: NextRequest) {
 /**
  * DELETE: Permanently delete an organization (Strict Tier A Owner-only privilege)
  */
-export async function DELETE(req: NextRequest) {
+async function _DELETE(req: NextRequest) {
   try {
     const authResult = await requireAuthUser(req);
     if (!authResult.success) {
@@ -319,3 +320,6 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to delete organization" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);
+export const DELETE = withApiLogging(_DELETE);

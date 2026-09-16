@@ -32,6 +32,24 @@ export async function middleware(request: NextRequest) {
     request.cookies.get("better-auth.session_token") ||
     request.cookies.get("__Secure-better-auth.session_token");
 
+  const requestId = crypto.randomUUID();
+  const requestStartTime = Date.now().toString();
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-search", request.nextUrl.search);
+  requestHeaders.set("x-request-id", requestId);
+  requestHeaders.set("x-request-start", requestStartTime);
+
+  // API routes bypass page redirects and pass through with correlation headers
+  if (pathname.startsWith("/api")) {
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
+  }
+
   // 1. Protected route without any cookie
   if (isProtectedRoute && !sessionCookie) {
     // Preserve white-label tenant ecosystem for scoped workspaces (/w/:orgSlug/...)
@@ -56,10 +74,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-pathname", pathname);
-  requestHeaders.set("x-search", request.nextUrl.search);
-
   return NextResponse.next({
     request: {
       headers: requestHeaders,
@@ -69,6 +83,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

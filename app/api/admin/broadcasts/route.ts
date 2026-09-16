@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { getDb } from "@/lib/mongodb";
@@ -6,7 +7,7 @@ import { randomUUID } from "crypto";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function _POST(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+async function _PATCH(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -130,7 +131,7 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function _DELETE(request: NextRequest) {
   try {
     const adminSession = await validateSuperAdminSession();
     if (!adminSession) {
@@ -162,3 +163,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: error.message || "Failed to delete broadcast" }, { status: 500 });
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);
+export const PATCH = withApiLogging(_PATCH);
+export const DELETE = withApiLogging(_DELETE);

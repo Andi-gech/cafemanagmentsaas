@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getSubscriptionByOrg,
@@ -15,7 +16,7 @@ import { SUBSCRIPTION_CONFIG } from "@/config/subscriptions";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function _GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const requestedOrgId = searchParams.get("organizationId");
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function _POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const { plan, billingCycle = "monthly", organizationId: requestedOrgId } = body;
@@ -226,3 +227,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = withApiLogging(_GET);
+export const POST = withApiLogging(_POST);

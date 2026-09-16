@@ -1,3 +1,4 @@
+import { withApiLogging } from "@/lib/api-logger";
 import { NextRequest, NextResponse } from "next/server";
 import { validateSuperAdminSession } from "@/lib/admin";
 import { grantEmergencySubscriptionExtension } from "@/lib/subscriptions";
@@ -6,7 +7,7 @@ import { sendEmergencyExtensionEmail } from "@/lib/email";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   try {
     const session = await validateSuperAdminSession();
     if (!session) {
@@ -114,3 +115,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to grant emergency extension" }, { status: 500 });
   }
 }
+
+export const POST = withApiLogging(_POST);
