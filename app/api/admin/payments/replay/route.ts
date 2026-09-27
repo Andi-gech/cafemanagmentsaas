@@ -41,7 +41,20 @@ async function _POST(request: NextRequest) {
 
     const db = await getDb();
 
-    // 3. Mark webhook as processed / replayed in database
+    // 3. Mark transaction as SUCCESS in chapa_transactions
+    await db.collection("chapa_transactions").updateOne(
+      { txRef },
+      {
+        $set: {
+          status: "SUCCESS",
+          verifiedAt: new Date(),
+          verifiedData: verification.raw || {},
+          replayedBy: adminSession.user.email,
+        },
+      }
+    );
+
+    // 4. Mark or record webhook as processed in database
     if (webhookId) {
       await db.collection("chapa_webhook_events").updateOne(
         { id: webhookId },
@@ -54,15 +67,26 @@ async function _POST(request: NextRequest) {
         }
       );
     } else {
-      await db.collection("chapa_webhook_events").updateMany(
+      await db.collection("chapa_webhook_events").updateOne(
         { txRef },
         {
           $set: {
             status: "PROCESSED",
             replayedAt: new Date(),
             replayedBy: adminSession.user.email,
+            amount: verification.amount || 0,
+            currency: verification.currency || "ETB",
+            eventType: settlement?.eventType || "PAYMENT",
           },
-        }
+          $setOnInsert: {
+            id: txRef,
+            txRef,
+            signatureValid: true,
+            createdAt: new Date(),
+            payload: verification.raw || {},
+          },
+        },
+        { upsert: true }
       );
     }
 
