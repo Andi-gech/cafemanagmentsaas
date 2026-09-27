@@ -41,8 +41,17 @@ export default function LandingNavbar({ className = "" }: NavbarProps) {
         <a href="#features" className="landing-nav-link">
           {t("landingFeatures")}
         </a>
+        <a href="#how-it-works" className="landing-nav-link">
+          {t("landingWorkflows")}
+        </a>
+        <a href="#inventory" className="landing-nav-link">
+          {t("landingInventoryNav")}
+        </a>
         <a href="#pricing" className="landing-nav-link">
           {t("landingPricing")}
+        </a>
+        <a href="#faq" className="landing-nav-link">
+          FAQ
         </a>
       </nav>
 

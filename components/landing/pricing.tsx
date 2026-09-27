@@ -45,8 +45,9 @@ export default function PricingSection({ className = "" }: PricingProps) {
     {
       id: "starter",
       planId: "starter",
-      name: locale === "am" ? "የመጀመሪያ ካሳ" : "Starter Register",
-      badge: locale === "am" ? "1 መመዝገቢያ ካሳ" : "1 Counter Till",
+      name: locale === "am" ? "የመጀመሪያ ካሳ (Starter)" : "Starter Register",
+      badge: locale === "am" ? "1 የሽያጭ ካሳ" : "1 Counter Till",
+      scope: locale === "am" ? "POS ብቻ" : "POS Only",
       price: "2,500",
       currency: "ETB",
       interval: locale === "am" ? "/ በወር" : "/ month",
@@ -58,6 +59,8 @@ export default function PricingSection({ className = "" }: PricingProps) {
         locale === "am"
           ? [
               "1 የካውንተር መሸጫ ካሳ (POS)",
+              "እስከ 5 የሰራተኛ አካውንቶች",
+              "እስከ 15 ጠረጴዛዎች",
               "የፈረቃ ሂሳብ ማጠቃለያ (Z-Report)",
               "የደረሰኝ ማተሚያ ድጋፍ (80mm & 58mm)",
               "የቴሌብር፣ ሲቢኢ ብርና ጥሬ ገንዘብ ሂሳብ",
@@ -65,6 +68,8 @@ export default function PricingSection({ className = "" }: PricingProps) {
             ]
           : [
               "1 High-speed counter POS register",
+              "Up to 5 staff accounts",
+              "Up to 15 tables",
               "End-of-shift Z-Report & drawer audit",
               "ESC/POS thermal receipt printing",
               "Telebirr, CBE Birr & cash tender reconciliation",
@@ -79,8 +84,9 @@ export default function PricingSection({ className = "" }: PricingProps) {
     {
       id: "pro-cafe",
       planId: "cafe",
-      name: locale === "am" ? "ፈጣን ካፌና ሬስቶራንት" : "Busy Café & Bar",
+      name: locale === "am" ? "ፈጣን ካፌና ሬስቶራንት" : "Busy Café & Restaurant",
       badge: locale === "am" ? "ተመራጭ ዕቅድ" : "Most Popular",
+      scope: locale === "am" ? "POS + ማብሰያ + ክምችት" : "POS + Kitchen + Inventory",
       price: "4,500",
       currency: "ETB",
       interval: locale === "am" ? "/ በወር" : "/ month",
@@ -92,18 +98,20 @@ export default function PricingSection({ className = "" }: PricingProps) {
         locale === "am"
           ? [
               "እስከ 3 የሚደርሱ የሽያጭ ካሳዎች",
+              "ያልተገደበ የሰራተኞች አካውንት",
+              "እስከ 40 ጠረጴዛዎች እና የበረንዳ/ቪአይፒ ፕላን",
               "የማብሰያ ክፍል ስክሪን (KDS) ከደወል ድምፅ ጋር",
-              "የጥሬ ዕቃዎች ክምችትና የብክነት ቁጥጥር",
-              "የጾም እና የፍስክ ምግብ በራስ-ሰር መለያ",
-              "የቄራ ጥሬ ሥጋ መመዘኛና የቁርጥ/ጥብስ ቁጥጥር",
+              "የጥሬ ዕቃዎች ክምችትና የቀመር ብክነት ቁጥጥር",
+              "የጠረጴዛ QR ኮድ ምናሌ እና በቴሌብር ክፍያ",
               "የስርቆት መከላከያ የሱፐርቫይዘር ሰረዛ ቁልፍ",
             ]
           : [
               "Up to 3 simultaneous POS counter registers",
+              "Unlimited staff & role permissions",
+              "Up to 40 tables & floor plan map",
               "Kitchen Display System (KDS) with audio bell",
-              "Recipe ingredient depletion & closing inventory",
-              "Automated Orthodox fasting meal filters",
-              "Butchery carcass scale & shrinkage intake log",
+              "Recipe ingredient depletion & closing variance",
+              "Table QR ordering & live bill checkout",
               "Anti-theft supervisor PIN void guard",
             ],
       cta: {
@@ -115,54 +123,67 @@ export default function PricingSection({ className = "" }: PricingProps) {
     {
       id: "hotel-lodge",
       planId: "hotel",
-      name: locale === "am" ? "ሆቴል እና ሎጅ" : "Grand Hotel & Lodge",
-      badge: locale === "am" ? "የሆቴል ክፍሎችና ሎጅ" : "Hotel & Lodging",
+      name: locale === "am" ? "ባለብዙ ቅርንጫፍ እና ሆቴል" : "Multi-Branch & Hotel",
+      badge: locale === "am" ? "ሙሉ አቅም" : "Full Scale",
+      scope: locale === "am" ? "POS + ክምችት + ቅርንጫፍ/ሆቴል" : "POS + Inventory + Hotel Operations",
       price: "8,500",
       currency: "ETB",
       interval: locale === "am" ? "/ በወር" : "/ month",
       description:
         locale === "am"
-          ? "የመኝታ ክፍሎች፣ የሩም ሰርቪስ፣ ምግብና መጠጥ በአንድ ላይ ለሚያስተዳድሩ ሆቴሎች።"
-          : "Multi-outlet operations linking hotel room folios, front-desk registries, and restaurant POS seamlessly.",
+          ? "በርካታ ቅርንጫፎች፣ የመጋዘን ዝውውር ወይም ሆቴልና ሎጅ ለሚያስተዳድሩ ተቋማት።"
+          : "Multi-branch consolidated operations, warehouse transfers, and optional hotel room folio dining settlement.",
       features:
         locale === "am"
           ? [
-              "ያልተገደበ የሽያጭ ካሳዎችና መጠጥ ቤቶች",
+              "ያልተገደበ የሽያጭ ካሳዎችና ቅርንጫፎች",
+              "የተጠቃለለ የዋና መ/ቤት ዳሽቦርድ እና ዝውውር",
               "የምግብና መጠጥ ሂሳብ በቀጥታ ወደ ክፍል ማዛወር",
-              "የፋይዳ ዲጂታል መታወቂያ የእንግዳ ምዝገባ",
-              "የቀጥታ ኦንላይን ክፍል ማስያዣ እና የቴሌብር ማስያዣ",
-              "የክፍሎች ጽዳት እና ዝግጁነት ሁኔታ ሰሌዳ",
+              "ለፋይዳ ዝግጁ የእንግዳ ምዝገባ (Fayda-Ready)",
               "የግብር ኦዲት እና የኤክሴል CSV ሪፖርት",
+              "ቅድሚያ የሚሰጠው የዋትስአፕ እና የስልክ ድጋፍ",
             ]
           : [
-              "Unlimited POS registers, bars, and terraces",
+              "Unlimited POS registers & branches",
+              "Centralized chain analytics & inventory transfers",
               "Direct charge-to-room folio dining settlement",
-              "Fayda National Digital ID guest registration",
-              "Direct public room booking URL & Telebirr hold",
-              "Housekeeping room rack & turnover status",
-              "Tax-compliant CSV exports for revenue authorities",
+              "Fayda-ready guest registration workflow",
+              "Tax reporting and CSV exports for accountants",
+              "Priority WhatsApp & on-site Addis Ababa support",
             ],
       cta: {
-        label: locale === "am" ? "ለሆቴል ያግኙ" : "Deploy for Hotel",
+        label: locale === "am" ? "ሙሉ አገልግሎቱን ያግኙ" : "Deploy Multi-Branch",
         href: "/sign-up?plan=hotel",
       },
       highlighted: false,
     },
   ];
 
+  const comparisonRows = [
+    { label: locale === "am" ? "የሽያጭ ካሳዎች (POS Registers)" : "POS Registers", starter: "1 Register", cafe: "Up to 3", hotel: "Unlimited" },
+    { label: locale === "am" ? "የሰራተኞች ቁጥር (Users)" : "Staff Accounts", starter: "5 Users", cafe: "Unlimited", hotel: "Unlimited" },
+    { label: locale === "am" ? "የጠረጴዛዎች ብዛት (Tables)" : "Tables Managed", starter: "Up to 15", cafe: "Up to 40", hotel: "Unlimited" },
+    { label: locale === "am" ? "የቅርንጫፎች ብዛት (Branches)" : "Branches", starter: "1 Branch", cafe: "1 Branch", hotel: "Multi-Branch" },
+    { label: locale === "am" ? "የማብሰያ ስክሪን (KDS)" : "Kitchen Display (KDS)", starter: "—", cafe: "Included (Sound Bell)", hotel: "Multiple Stations" },
+    { label: locale === "am" ? "የጥሬ ዕቃ ቁጥጥር (Recipe Inventory)" : "Recipe Inventory", starter: "Basic Stock", cafe: "Recipe Depletion + Variance", hotel: "Multi-Warehouse Transfers" },
+    { label: locale === "am" ? "የጠረጴዛ QR ትዕዛዝ (QR Ordering)" : "Table QR Self-Order", starter: "—", cafe: "Included", hotel: "Included" },
+    { label: locale === "am" ? "የክፍያ ማጠቃለያ (Z-Reports)" : "Daily Shift Z-Reports", starter: "Included", cafe: "Included", hotel: "Consolidated" },
+    { label: locale === "am" ? "የድጋፍ አገልግሎት (Support)" : "Support", starter: "Email & Docs", cafe: "Priority Chat", hotel: "Dedicated WhatsApp & On-site" },
+  ];
+
   return (
     <section id="pricing" className={`landing-pricing ${className}`}>
       <div className="landing-section-header">
         <div className="landing-section-tag">
-          {locale === "am" ? "ግልጽ እና የተመጣጠነ ዋጋ" : "Pricing Plans"}
+          {locale === "am" ? "ግልጽ እና የተመጣጠነ ዋጋ" : "Transparent Pricing"}
         </div>
         <h2 className="landing-section-title">
-          {locale === "am" ? "ለእርስዎ ንግድ የተመጠነ ዕቅድ" : "Simple, Transparent Pricing"}
+          {locale === "am" ? "ለእርስዎ ካፌ የተመጠነ እቅድ" : "Clear Upgrade Logic for Every Stage"}
         </h2>
         <p className="landing-section-desc">
           {locale === "am"
-            ? "ለእርስዎ ካፌ ወይም ሬስቶራንት የሚስማማ እቅድ ይምረጡ። በማንኛውም ጊዜ ማሻሻል ወይም መቀየር ይችላሉ።"
-            : "Choose the plan that fits your business. Upgrade, downgrade, or cancel anytime."}
+            ? "ከአነስተኛ ካውንተር ጀምሮ እስከ ትልልቅ ቅርንጫፎች ድረስ የሚስማማዎትን ይምረጡ። በ7 ቀናት ነፃ ሙከራ ይጀምሩ።"
+            : "Starter POS → Busy Café with Kitchen & Inventory → Multi-Branch. Pick the exact capacity you need."}
         </p>
       </div>
 
@@ -173,25 +194,29 @@ export default function PricingSection({ className = "" }: PricingProps) {
             className={`landing-pricing-card ${tier.highlighted ? "highlighted" : ""}`}
           >
             <div>
-              {tier.badge && (
-                <div
-                  style={{
-                    display: "inline-block",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.5px",
-                    padding: "3px 10px",
-                    borderRadius: 4,
-                    background: tier.highlighted ? "rgba(54, 200, 25, 0.15)" : "var(--landing-surface-elevated)",
-                    color: tier.highlighted ? "var(--landing-border-active)" : "var(--landing-text-muted)",
-                    border: tier.highlighted ? "1px solid rgba(54, 200, 25, 0.4)" : "1px solid var(--landing-border)",
-                    marginBottom: 14,
-                  }}
-                >
-                  {tier.badge}
-                </div>
-              )}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                {tier.badge && (
+                  <div
+                    style={{
+                      display: "inline-block",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                      padding: "3px 10px",
+                      borderRadius: 4,
+                      background: tier.highlighted ? "rgba(54, 200, 25, 0.15)" : "var(--landing-surface-elevated)",
+                      color: tier.highlighted ? "var(--landing-border-active)" : "var(--landing-text-muted)",
+                      border: tier.highlighted ? "1px solid rgba(54, 200, 25, 0.4)" : "1px solid var(--landing-border)",
+                    }}
+                  >
+                    {tier.badge}
+                  </div>
+                )}
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--landing-border-active)" }}>
+                  {tier.scope}
+                </span>
+              </div>
 
               <h3 style={{ fontSize: 20, fontWeight: 800, margin: "0 0 6px", color: "var(--landing-text-title)" }}>
                 {tier.name}
@@ -273,6 +298,33 @@ export default function PricingSection({ className = "" }: PricingProps) {
             </a>
           </div>
         ))}
+      </div>
+
+      {/* Explicit Limitations Comparison Table */}
+      <div style={{ marginTop: 56, overflowX: "auto" }}>
+        <h3 style={{ textAlign: "center", fontSize: 18, fontWeight: 700, marginBottom: 20, color: "var(--landing-text-title)" }}>
+          {locale === "am" ? "የእቅዶች ዝርዝር ንጽጽር" : "Direct Resource & Feature Comparison"}
+        </h3>
+        <table className="landing-comparison-table">
+          <thead>
+            <tr>
+              <th style={{ textAlign: "left" }}>{locale === "am" ? "አገልግሎት / ገደብ" : "Capacity / Limits"}</th>
+              <th>{locale === "am" ? "Starter (2,500 ETB)" : "Starter (2,500 ETB)"}</th>
+              <th>{locale === "am" ? "Busy Café (4,500 ETB)" : "Busy Café (4,500 ETB)"}</th>
+              <th>{locale === "am" ? "Multi-Branch (8,500 ETB)" : "Multi-Branch (8,500 ETB)"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparisonRows.map((row, idx) => (
+              <tr key={idx}>
+                <td style={{ fontWeight: 600, color: "var(--landing-text-primary)" }}>{row.label}</td>
+                <td>{row.starter}</td>
+                <td style={{ fontWeight: 600, color: "var(--landing-border-active)" }}>{row.cafe}</td>
+                <td>{row.hotel}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );
