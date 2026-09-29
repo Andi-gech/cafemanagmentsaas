@@ -208,6 +208,13 @@ function OrganizationPageContent() {
             <Building2 size={15} style={{ marginRight: 6 }} />
             {locale === "am" ? `ሁሉም የስራ ቦታዎች (${organizations.length})` : `All Workspaces (${organizations.length})`}
           </button>
+          <button
+            className={`settings-tab ${activeTab === "promos" ? "active" : ""}`}
+            onClick={() => setActiveTab("promos")}
+          >
+            <Palette size={15} style={{ marginRight: 6 }} />
+            {locale === "am" ? "የቅናሽ ኮዶች" : "Promo Codes"}
+          </button>
         </div>
 
         {/* Tab 1: Branding & Theme */}
@@ -235,6 +242,16 @@ function OrganizationPageContent() {
               />
             </div>
           </div>
+        )}
+
+        {/* Tab 4: Promos */}
+        {activeTab === "promos" && (
+          <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
+        )}
+
+        {/* Tab 4: Promos */}
+        {activeTab === "promos" && (
+          <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
         )}
 
         {/* Tab 3: Workspaces Management */}
