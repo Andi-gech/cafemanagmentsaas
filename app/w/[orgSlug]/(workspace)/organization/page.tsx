@@ -202,6 +202,13 @@ function OrganizationPageContent() {
             {locale === "am" ? `የቡድን አባላት (${members.length})` : `Team Members (${members.length})`}
           </button>
           <button
+            className={`settings-tab ${activeTab === "team" ? "active" : ""}`}
+            onClick={() => setActiveTab("team")}
+          >
+            <UserPlus size={15} style={{ marginRight: 6 }} />
+            {locale === "am" ? "የሞባይል አባላት" : "Mobile App Team"}
+          </button>
+          <button
             className={`settings-tab ${activeTab === "workspaces" ? "active" : ""}`}
             onClick={() => setActiveTab("workspaces")}
           >
@@ -245,14 +252,19 @@ function OrganizationPageContent() {
         )}
 
         {/* Tab 4: Promos */}
+        {activeTab === "team" && (
+          <StaffManagement />
+        )}
+        
+        {/* Tab 4: Promos */}
         {activeTab === "promos" && (
           <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
         )}
 
         {/* Tab 4: Promos */}
-        {activeTab === "promos" && (
-          <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
-        )}
+        
+        
+        
 
         {/* Tab 3: Workspaces Management */}
         {activeTab === "workspaces" && (
@@ -272,9 +284,9 @@ function OrganizationPageContent() {
         )}
 
         {/* Tab 4: Promos */}
-        {activeTab === "promos" && (
-          <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
-        )}
+        
+        
+        
       </div>
     </>
   );
