@@ -51,6 +51,7 @@ export default function TablesManagementPage() {
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState("ALL");
+  const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
 
   // Modal states
   const [showModal, setShowModal] = useState(false);
@@ -300,31 +301,85 @@ export default function TablesManagementPage() {
           </div>
         </div>
 
-        {/* Section Filters */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-          {sections.map((sec) => {
-            const active = selectedSection === sec.id;
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setSelectedSection(sec.id)}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "var(--radius-full)",
-                  fontSize: 12.5,
-                  fontWeight: active ? 600 : 500,
-                  cursor: "pointer",
-                  border: active ? "1px solid var(--border-focus)" : "1px solid var(--border-subtle)",
-                  background: active ? "var(--bg-card-hover)" : "transparent",
-                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                  transition: "var(--transition)",
-                }}
-              >
-                {sec.label}
-              </button>
-            );
-          })}
+        {/* Section Filters & View Toggle */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 16 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {sections.map((sec) => {
+              const active = selectedSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSelectedSection(sec.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "var(--radius-full)",
+                    fontSize: 12.5,
+                    fontWeight: active ? 600 : 500,
+                    cursor: "pointer",
+                    border: active ? "1px solid var(--border-focus)" : "1px solid var(--border-subtle)",
+                    background: active ? "var(--bg-card-hover)" : "transparent",
+                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                    transition: "var(--transition)",
+                  }}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: "flex", gap: 4, background: "var(--bg-elevated)", padding: 4, borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
+            <button
+              onClick={() => setViewMode("grid")}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "var(--radius-sm)",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                border: "none",
+                background: viewMode === "grid" ? "var(--bg-card)" : "transparent",
+                color: viewMode === "grid" ? "var(--text-primary)" : "var(--text-muted)",
+                boxShadow: viewMode === "grid" ? "var(--shadow-sm)" : "none",
+                transition: "var(--transition)",
+                display: "flex",
+                alignItems: "center",
+                gap: 6
+              }}
+            >
+              <LayoutGrid size={16} />
+              Grid
+            </button>
+            <button
+              onClick={() => setViewMode("map")}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "var(--radius-sm)",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                border: "none",
+                background: viewMode === "map" ? "var(--bg-card)" : "transparent",
+                color: viewMode === "map" ? "var(--text-primary)" : "var(--text-muted)",
+                boxShadow: viewMode === "map" ? "var(--shadow-sm)" : "none",
+                transition: "var(--transition)",
+                display: "flex",
+                alignItems: "center",
+                gap: 6
+              }}
+            >
+              <div style={{
+                width: 16, height: 16, borderRadius: 2, border: "2px solid currentColor", position: "relative"
+              }}>
+                <div style={{ position: "absolute", top: -4, left: 4, width: 4, height: 2, background: "currentColor" }} />
+                <div style={{ position: "absolute", bottom: -4, left: 4, width: 4, height: 2, background: "currentColor" }} />
+                <div style={{ position: "absolute", left: -4, top: 4, width: 2, height: 4, background: "currentColor" }} />
+                <div style={{ position: "absolute", right: -4, top: 4, width: 2, height: 4, background: "currentColor" }} />
+              </div>
+              Map
+            </button>
+          </div>
         </div>
 
         {/* Content Area */}
@@ -369,7 +424,7 @@ export default function TablesManagementPage() {
               {t("addFirstTable")}
             </button>
           </div>
-        ) : (
+        ) : viewMode === "grid" ? (
           <div
             style={{
               display: "grid",
@@ -493,6 +548,97 @@ export default function TablesManagementPage() {
                 </div>
               );
             })}
+          </div>
+        ) : (
+          <div className="card" style={{ padding: 24, overflowX: "auto" }}>
+            <svg
+              width="100%"
+              height="600"
+              viewBox="0 0 1000 600"
+              style={{ background: "var(--bg-elevated)", borderRadius: 12, border: "1px solid var(--border-subtle)" }}
+            >
+              <defs>
+                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--border-subtle)" strokeWidth="0.5" />
+                </pattern>
+                {/* Animations for pulsating table */}
+                <style>
+                  {`
+                    @keyframes pulseAlert {
+                      0% { filter: drop-shadow(0 0 0px var(--warning)); }
+                      50% { filter: drop-shadow(0 0 15px var(--warning)); }
+                      100% { filter: drop-shadow(0 0 0px var(--warning)); }
+                    }
+                    .table-bill-requested {
+                      animation: pulseAlert 2s infinite;
+                    }
+                  `}
+                </style>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#gridPattern)" />
+              {filteredTables.map((table, i) => {
+                // Auto-layout tables on a grid
+                const COLS = 6;
+                const row = Math.floor(i / COLS);
+                const col = i % COLS;
+                const x = col * 150 + 100;
+                const y = row * 150 + 100;
+                
+                let fillColor = "var(--bg-card)";
+                let strokeColor = "var(--border)";
+                let className = "";
+
+                if (table.status === "OCCUPIED") {
+                  fillColor = "var(--accent-glow)";
+                  strokeColor = "var(--accent)";
+                } else if (table.status === "BILL_REQUESTED") {
+                  fillColor = "rgba(245, 158, 11, 0.2)";
+                  strokeColor = "var(--warning)";
+                  className = "table-bill-requested";
+                } else {
+                  fillColor = "var(--bg-card)";
+                  strokeColor = "rgba(34, 197, 94, 0.5)"; // Greenish tint for vacant
+                }
+
+                // Render seats
+                const seatCount = table.capacity > 8 ? 8 : table.capacity;
+                const seats = [];
+                for (let s = 0; s < seatCount; s++) {
+                  const angle = (s / seatCount) * Math.PI * 2;
+                  const seatX = Math.cos(angle) * 45;
+                  const seatY = Math.sin(angle) * 45;
+                  seats.push(
+                    <circle key={s} cx={seatX} cy={seatY} r="10" fill={strokeColor} opacity="0.4" />
+                  );
+                }
+
+                return (
+                  <g key={table.id} transform={`translate(${x}, ${y})`} className={className} style={{ cursor: "pointer" }} onClick={() => setSelectedQrTable(table)}>
+                    {seats}
+                    {/* The table body */}
+                    <rect x="-35" y="-35" width="70" height="70" rx="12" fill={fillColor} stroke={strokeColor} strokeWidth="3" />
+                    
+                    {/* Table Number */}
+                    <text x="0" y="5" textAnchor="middle" fontSize="20" fontWeight="bold" fill="var(--text-primary)">
+                      {table.tableNumber}
+                    </text>
+                    
+                    {/* Table Label */}
+                    <text x="0" y="24" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
+                      {table.name}
+                    </text>
+                    
+                    {/* Status icon or text */}
+                    {table.status === "BILL_REQUESTED" && (
+                      <g transform="translate(0, -45)">
+                        <circle cx="0" cy="0" r="14" fill="var(--warning)" />
+                        <text x="0" y="4" textAnchor="middle" fontSize="12" fill="white" fontWeight="bold">!</text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
           </div>
         )}
 
