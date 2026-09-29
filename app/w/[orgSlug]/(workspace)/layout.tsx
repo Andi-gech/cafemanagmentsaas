@@ -3,6 +3,7 @@ import { getTenantContext } from "@/lib/tenant";
 import { TenantProvider } from "@/components/tenant-provider";
 import { BrandingProvider } from "@/components/branding-provider";
 import Sidebar from "@/components/sidebar";
+import TutorialModal from "@/components/tutorial-modal";
 import EmailVerificationGate from "@/components/email-verification-gate";
 import RoleGate from "@/components/role-gate";
 import BillingGracePeriodBanner from "@/components/billing-grace-period-banner";
@@ -72,7 +73,8 @@ export default async function ScopedWorkspaceLayout({
         <style dangerouslySetInnerHTML={{ __html: serverThemeCss }} />
         <div className="app-shell">
           <Sidebar />
-          <div className="main-content">
+          <TutorialModal />
+        <div className="main-content">
             <BillingGracePeriodBanner />
             <RoleGate
               userRole={tenantContext.membership.role}

@@ -8,6 +8,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   const { path } = await params;
   const db = await getDb();
   
+  if (path.includes("reviews.php")) {
+    const action = req.nextUrl.searchParams.get("action");
+    if (action === "list") {
+      return NextResponse.json([
+        { id: 1, rating: 5, comment: "Excellent service!", is_hidden: false, created_at: new Date().toISOString() },
+        { id: 2, rating: 4, comment: "Great food.", is_hidden: false, created_at: new Date().toISOString() },
+      ]);
+    }
+    return NextResponse.json({ status: "success" });
+  }
+
   if (path.includes("staff.php")) {
     const authHeader = req.headers.get("authorization");
     if (!authHeader) return NextResponse.json({ status: "error", message: "Unauthorized" }, { status: 401 });
