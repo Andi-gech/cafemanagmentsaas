@@ -24,6 +24,7 @@ const adminNavItems = [
   { label: "Tenants & Workspaces", href: "/admin/tenants", icon: Building2 },
   { label: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
   { label: "Payments & Webhooks", href: "/admin/payments", icon: Activity },
+  { label: "Sales Team", href: "/admin/sales-team", icon: Users },
 ];
 
 const platformNavItems = [
