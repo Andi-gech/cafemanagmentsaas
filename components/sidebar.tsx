@@ -436,6 +436,7 @@ export default function Sidebar() {
           // item.label is now a translation key
           const label = t(item.label as any) || item.label;
           const isHotelLocked = item.subpath === "/reception" && !tenant?.planCapabilities?.hasRooms;
+          if (isHotelLocked) return null;
 
           return (
             <Link

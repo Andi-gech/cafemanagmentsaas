@@ -1,4 +1,30 @@
 import { getDb } from "@/lib/mongodb";
+import { unstable_cache } from "next/cache";
+import { revalidateTag } from "next/cache";
+
+export async function getMenuItemsByOrg(
+  organizationId: string,
+  options?: {
+    category?: MenuCategory;
+    fastingOnly?: boolean;
+    inStockOnly?: boolean;
+  }
+): Promise<MenuItem[]> {
+  const fetcher = unstable_cache(
+    async () => {
+      const res = await _getMenuItemsByOrg(organizationId, options);
+      return res.map(r => ({...r, createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString()}));
+    },
+    [`menu-${organizationId}-${options?.category || 'ALL'}-${options?.fastingOnly || false}-${options?.inStockOnly || false}`],
+    { tags: [`menu:${organizationId}`], revalidate: 3600 }
+  );
+  const data = await fetcher();
+  return data.map((d: any) => ({
+    ...d,
+    createdAt: new Date(d.createdAt),
+    updatedAt: new Date(d.updatedAt)
+  }));
+}
 import { ObjectId } from "mongodb";
 import { randomUUID } from "crypto";
 
@@ -79,7 +105,7 @@ export function computeItemCost(
 /**
  * Retrieve all menu items for an organization with optional category and fasting filters
  */
-export async function getMenuItemsByOrg(
+async function _getMenuItemsByOrg(
   organizationId: string,
   options?: {
     category?: MenuCategory;
@@ -216,8 +242,8 @@ export async function createMenuItem(data: {
   };
 
   await db.collection("menu_items").insertOne(doc);
-  return {
-    ...doc,
+  revalidateTag(`menu:${data.organizationId}`);
+  return { ...doc,
     createdAt: now,
     updatedAt: now,
   };
@@ -325,6 +351,7 @@ export async function deleteMenuItemById(organizationId: string, id: string): Pr
   };
 
   const res = await db.collection("menu_items").deleteOne(query);
+  if (res.deletedCount > 0) revalidateTag(`menu:${organizationId}`);
   return res.deletedCount > 0;
 }
 
@@ -360,3 +387,5 @@ export async function reorderMenuItems(
   const res = await db.collection("menu_items").bulkWrite(bulkOps);
   return res.ok === 1 || res.modifiedCount > 0;
 }
+
+

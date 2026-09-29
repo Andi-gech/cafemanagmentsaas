@@ -14,6 +14,8 @@ import WorkspaceAuthLinks from "@/components/organization/workspace-auth-links";
 import InviteManager from "@/components/organization/invite-manager";
 import MemberManagement from "@/components/organization/member-management";
 import WorkspaceManagement from "@/components/organization/workspace-management";
+import StaffManagement from "@/components/organization/staff-management";
+import PromoManagement from "@/components/organization/promo-management";
 
 function OrganizationPageContent() {
   const { locale, t } = useLanguage();
@@ -23,12 +25,12 @@ function OrganizationPageContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
 
-  const [activeTab, setActiveTab] = useState<"branding" | "members" | "workspaces">(
+  const [activeTab, setActiveTab] = useState<"branding" | "members" | "workspaces" | "team" | "promos">(
     tabParam === "workspaces" || tabParam === "members" ? tabParam : "branding"
   );
 
   useEffect(() => {
-    if (tabParam === "workspaces" || tabParam === "members" || tabParam === "branding") {
+    if (tabParam === "workspaces" || tabParam === "members" || tabParam === "branding" || tabParam === "team") {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -251,6 +253,11 @@ function OrganizationPageContent() {
             }}
           />
         )}
+
+        {/* Tab 4: Promos */}
+        {activeTab === "promos" && (
+          <PromoManagement currentOrg={currentOrg} isOwner={isOwner} />
+        )}
       </div>
     </>
   );
@@ -269,3 +276,10 @@ export default function ScopedOrganizationPage() {
     </Suspense>
   );
 }
+
+
+
+
+
+
+
