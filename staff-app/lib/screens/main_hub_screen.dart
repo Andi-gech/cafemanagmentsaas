@@ -31,6 +31,42 @@ class _MainHubScreenState extends State<MainHubScreen> {
       _userRole = prefs.getString('userRole') ?? 'Waiter';
       _buildScreens();
     });
+
+    final hasSeen = prefs.getBool('hasSeenFlutterTutorial') ?? false;
+    if (!hasSeen) {
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _showTutorialDialog();
+        });
+      }
+      await prefs.setBool('hasSeenFlutterTutorial', true);
+    }
+  }
+
+  void _showTutorialDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          title: const Text('Welcome to the Staff App!'),
+          content: const Text(
+            'Here are the basic features:\n\n'
+            '• Floor: View tables and manage seating.\n'
+            '• Orders: Keep track of all orders.\n'
+            '• Reviews: Read customer feedback.\n'
+            '• Settings: Manage your account.\n\n'
+            'Enjoy using the app!'
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Got it!'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _buildScreens() {
