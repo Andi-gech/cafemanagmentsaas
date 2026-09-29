@@ -14,11 +14,11 @@ class AppTheme {
   static const Color statusTeal = Color(0xFF12B886);
   static const Color statusOrange = Color(0xFFF76707);
 
-  static ThemeData get lightTheme {
+  static ThemeData lightTheme([Color primary = const Color(0xFFF26521)]) {
     return ThemeData(
       primaryColor: primary,
       scaffoldBackgroundColor: surface,
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme.light(
         primary: primary,
         surface: surface,
         onSurface: ink,
@@ -43,7 +43,7 @@ class AppTheme {
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
         selectedItemColor: primary,
         unselectedItemColor: secondaryText,
@@ -51,13 +51,13 @@ class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme {
+  static ThemeData darkTheme([Color primary = const Color(0xFFF26521)]) {
     return ThemeData(
       primaryColor: primary,
       scaffoldBackgroundColor: const Color(0xFF121212),
-      colorScheme: const ColorScheme.dark(
+      colorScheme: ColorScheme.dark(
         primary: primary,
-        surface: Color(0xFF1E1E1E),
+        surface: const Color(0xFF1E1E1E),
         onSurface: Colors.white,
       ),
       fontFamily: 'Inter',
@@ -80,8 +80,8 @@ class AppTheme {
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Color(0xFF1E1E1E),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: const Color(0xFF1E1E1E),
         selectedItemColor: primary,
         unselectedItemColor: Colors.white70,
       ),

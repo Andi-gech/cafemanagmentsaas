@@ -27,8 +27,8 @@ class GebetaLinkStaffApp extends StatelessWidget {
       builder: (context, themeProvider, child) {
         return MaterialApp(
           title: 'Gebetalink Staff',
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
+          theme: AppTheme.lightTheme(themeProvider.primaryColor),
+          darkTheme: AppTheme.darkTheme(themeProvider.primaryColor),
           themeMode: themeProvider.themeMode,
           debugShowCheckedModeBanner: false,
           initialRoute: '/',

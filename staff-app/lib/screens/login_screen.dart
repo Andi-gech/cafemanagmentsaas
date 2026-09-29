@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import '../theme.dart';
+import '../theme_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -95,6 +97,18 @@ class _LoginScreenState extends State<LoginScreen> {
       if (res.statusCode == 200 && data['jwt'] != null) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('deviceToken', data['jwt']);
+        
+        if (data['primaryColor'] != null) {
+          final colorString = data['primaryColor'].toString();
+          if (colorString.startsWith('#')) {
+            final hex = colorString.substring(1);
+            if (hex.length == 6) {
+              final color = Color(int.parse('0xFF$hex'));
+              if (mounted) Provider.of<ThemeProvider>(context, listen: false).setPrimaryColor(color);
+            }
+          }
+        }
+        
         _deviceToken = data['jwt'];
         _isDeviceRegistered = true;
         await _fetchProfiles();
@@ -140,6 +154,18 @@ class _LoginScreenState extends State<LoginScreen> {
         final data = jsonDecode(res.body);
         final token = data['token'];
         final role = data['user']['role'];
+        
+        if (data['primaryColor'] != null) {
+          final colorString = data['primaryColor'].toString();
+          if (colorString.startsWith('#')) {
+            final hex = colorString.substring(1);
+            if (hex.length == 6) {
+              final color = Color(int.parse('0xFF$hex'));
+              if (mounted) Provider.of<ThemeProvider>(context, listen: false).setPrimaryColor(color);
+            }
+          }
+        }
+        
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('authToken', token);
         await prefs.setString('userRole', role);
