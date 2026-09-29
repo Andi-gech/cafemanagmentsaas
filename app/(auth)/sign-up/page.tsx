@@ -33,6 +33,7 @@ function SignUpForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [invitationCode, setInvitationCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [signupSuccess, setSignupSuccess] = useState(false);
@@ -116,6 +117,7 @@ function SignUpForm() {
             password,
             plan: selectedPlan,
             billingCycle: selectedPlan === "yearly" ? "yearly" : "monthly",
+            invitationCode,
           }),
         });
 
@@ -154,7 +156,16 @@ function SignUpForm() {
       callbackURL: "/dashboard",
     });
 
+    if (!err && invitationCode) {
+      await fetch("/api/auth/sales-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), code: invitationCode }),
+      });
+    }
+
     if (err) {
+
       setError(err.message || (locale === "am" ? "ስህተት ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።" : "Something went wrong. Please try again."));
       setLoading(false);
     } else {
@@ -585,3 +596,4 @@ export default function SignUpPage() {
     </Suspense>
   );
 }
+

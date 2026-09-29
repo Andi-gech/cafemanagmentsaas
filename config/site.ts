@@ -39,7 +39,7 @@ export interface SiteConfig {
 export const siteConfig: SiteConfig = {
   name: "CaféOS",
   description: "Run your café from one system. High-speed POS, paperless kitchen routing, real-time inventory loss prevention, and Telebirr pay-at-table.",
-  url: "https://cafemanagmentsaas.vercel.app",
+  url: "https://gebetalink.vercel.app",
   ogImage: "/og.png",
   links: {
     docs: "/docs",

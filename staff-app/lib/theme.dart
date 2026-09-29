@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+
+class AppTheme {
+  static const Color primary = Color(0xFFF26521);
+  static const Color ink = Color(0xFF1A1A1A);
+  static const Color secondaryText = Color(0xFF6B6B6B);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color mutedSurface = Color(0xFFF4F4F5);
+  static const Color border = Color(0xFFE5E5E5);
+
+  // Status colors
+  static const Color statusRed = Color(0xFFE5484D);
+  static const Color statusBlue = Color(0xFF4C6EF5);
+  static const Color statusTeal = Color(0xFF12B886);
+  static const Color statusOrange = Color(0xFFF76707);
+
+  static ThemeData get lightTheme {
+    return ThemeData(
+      primaryColor: primary,
+      scaffoldBackgroundColor: surface,
+      colorScheme: const ColorScheme.light(
+        primary: primary,
+        surface: surface,
+        onSurface: ink,
+      ),
+      fontFamily: 'Inter',
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: ink,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: ink),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: surface,
+        selectedItemColor: primary,
+        unselectedItemColor: secondaryText,
+      ),
+    );
+  }
+
+  static ThemeData get darkTheme {
+    return ThemeData(
+      primaryColor: primary,
+      scaffoldBackgroundColor: const Color(0xFF121212),
+      colorScheme: const ColorScheme.dark(
+        primary: primary,
+        surface: Color(0xFF1E1E1E),
+        onSurface: Colors.white,
+      ),
+      fontFamily: 'Inter',
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: Colors.white),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Color(0xFF1E1E1E),
+        selectedItemColor: primary,
+        unselectedItemColor: Colors.white70,
+      ),
+    );
+  }
+}
